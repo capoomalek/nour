@@ -47,3 +47,7 @@ GitHub Pages sur un dépôt **privé** demande un compte GitHub Pro ; sinon, ren
 - **Aa** : couleur de la page (8 thèmes + couleurs personnalisées), cadre, police, taille, interligne, couleurs du tajweed, en-tête, animation.
 - Toucher le numéro d'un verset ouvre ses actions (écouter, répéter, tafsir, favori, mémoriser, réciter, Tajweed IA, copier). L'audio tourne les pages tout seul.
 - Découpage des pages : `info.json` de fawazahmed0/quran-api. Le texte est celui d'Al Quran Cloud (ou de la riwaya choisie, sur la pagination de Hafs).
+
+## Hifz : objectif quotidien et flashcards
+- **Objectif quotidien** : page de départ, sens (vers la fin ou vers le début, ex. Juz ʿAmma), rythme (½ à 20 pages par jour). Chaque jour, la portion est préparée, apprise par morceaux de 8 versets maximum, puis mise en révision. Série de jours, historique sur 14 jours, date de fin estimée, bonus « apprendre la suite ». Les pages déjà connues peuvent être ajoutées aux révisions, réparties sur deux semaines.
+- **Flashcards** (répétition espacée propre) : suite du verset, verset suivant, situer le verset, début de page, sens du verset. Les cartes sont créées à partir des versets du programme, avec un nombre de nouvelles cartes par jour réglable.

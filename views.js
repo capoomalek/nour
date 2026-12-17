@@ -350,13 +350,16 @@ async function viewHifz(el, args) {
   const mode = args[0];
   if (mode === 'review') return hifzReview(el);
   if (mode === 'flow') return hifzFlow(el);
+  if (mode === 'goal') return hifzGoal(el);
+  if (mode === 'cards') return hifzCards(el);
   if (mode === 'learn') return hifzLearn(el, +args[1] || 1, +args[2] || 1, +args[3] || null);
   const cards = Object.entries(P.srs); const due = cards.filter(([, c]) => c.due <= today()).length;
   const mastered = cards.filter(([, c]) => c.int >= 21).length, learning = cards.filter(([, c]) => c.reps >= 1 && c.int < 21).length;
   const bySurah = {}; cards.forEach(([k, c]) => { const s = +k.split(':')[0]; (bySurah[s] = bySurah[s] || []).push(c); });
   const lr = P.lastRead?.s || 1;
   el.innerHTML = `<div class="view-inner fade">
-    <div class="grid g4">
+    ${hifzGoalHtml()}
+    <div class="grid g4" style="margin-top:18px">
       <div class="card stat"><div class="v">${cards.length}</div><div class="l">${T('versets dans ton programme','آية في برنامجك')}</div></div>
       <div class="card stat"><div class="v" style="color:#6aa8ff">${due}</div><div class="l">${T('à réviser aujourd\'hui','للمراجعة اليوم')}</div></div>
       <div class="card stat"><div class="v" style="color:var(--gold)">${learning}</div><div class="l">${T('en cours d\'ancrage','قيد التثبيت')}</div></div>
@@ -371,6 +374,7 @@ async function viewHifz(el, args) {
         <div class="row wrap"><select class="select" id="h-s" style="flex:1;min-width:180px">${surahOptions(lr)}</select><input class="input" id="h-from" type="number" min="1" value="1" style="width:76px" title="${T('Du verset','من الآية')}"><input class="input" id="h-to" type="number" min="1" value="5" style="width:76px" title="${T('Au verset','إلى الآية')}"></div>
         <div class="row wrap" style="margin-top:12px"><button class="btn primary" data-act="hLearn">${ic('layers')} ${T('Apprendre','احفظ')}</button><button class="btn" data-act="hAdd">${T('Ajouter directement aux révisions','أضف مباشرة إلى المراجعة')}</button></div></div>
     </div>
+    <div style="margin-top:18px">${hifzCardsHtml()}</div>
     ${weakWordsHtml()}
     <div class="section-title"><div class="h3">${T('Mon programme par sourate','برنامجي حسب السور')}</div></div>
     ${Object.keys(bySurah).length ? `<div class="surah-grid">${Object.entries(bySurah).sort((a,b)=>a[0]-b[0]).map(([s, cs]) => { const m = cs.filter(c => c.int >= 21).length, l = cs.filter(c => c.reps >= 1).length; return `<div class="surah-item"><div class="surah-num"><span>${s}</span></div><div class="surah-meta"><b>${esc(surahName(+s))}</b><div class="progress" style="margin:6px 0 4px"><i style="width:${l/cs.length*100}%"></i></div><span class="tiny muted">${cs.length} ${T('versets','آية')} · ${l} ${T('appris','محفوظة')} · ${m} ${T('maîtrisés','متقنة')}</span></div><button class="btn sm ghost" title="${T('Retirer','إزالة')}" data-act="hRemove" data-s="${s}">${ic('x')}</button></div>`; }).join('')}</div>` : `<div class="card empty"><div class="big">🌱</div>${T('Ton programme est vide. Commence par une petite sourate (ex. Al-Ikhlâs, 112) ou ajoute des versets depuis le lecteur.','برنامجك فارغ. ابدأ بسورة قصيرة (مثل الإخلاص) أو أضف آيات من القارئ.')}</div>`}
@@ -444,7 +448,7 @@ function renderLearn(el = VIEW()) {
   const levels = [T('Lecture','القراءة'), T('Partiel','إخفاء جزئي'), T('Premières lettres','الحروف الأولى'), T('De mémoire','من الحفظ')];
   const n = L.to - L.from + 1, i = L.a - L.from;
   el.innerHTML = `<div class="view-inner fade" style="max-width:940px">
-    <div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn ghost" data-act="go" data-href="#/hifz">${ic('back','flip')} ${T('Quitter','خروج')}</button><span class="small muted">${esc(surahName(L.s))} · ${L.from}–${L.to}</span></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn ghost" data-act="go" data-href="#/hifz">${ic('back','flip')} ${T('Quitter','خروج')}</button><span class="small muted">${L.goal ? `🎯 ${T('Objectif du jour','هدف اليوم')} ${L.goal.learned}/${L.goal.total} · ` : ''}${esc(surahName(L.s))} · ${L.from}–${L.to}</span></div>
     <div id="mic-warn"></div>
     <div class="progress" style="margin-bottom:18px"><i style="width:${(i + L.level/4) / n * 100}%"></i></div>
     <div class="card hifz-stage">
@@ -799,7 +803,7 @@ const ACT = {
   lListen: () => { const L = H.learn; if (ENG.active) ENG.stop(); const old = S.repeat; S.repeat = 3; player.playSurah(L.s, L.a, L.a).then(() => { S.repeat = old; }); },
   lNext: () => { H.learn.a++; H.learn.level = 0; H.learn.revealed = false; renderLearn(); },
   lChain: () => { const L = H.learn; if (ENG.active) ENG.stop(); player.playSurah(L.s, L.from, L.a); toast(T(`Récite les versets ${L.from} à ${L.a} avec le récitateur`,`ردّد الآيات ${L.from}–${L.a} مع القارئ`)); },
-  lFinish: () => { const L = H.learn; const n = addCards(L.s, L.from, L.to); logActivity(3); toast(T(`Passage ajouté · ${n} verset(s) en révision`,`أضيف المقطع · ${n} آية للمراجعة`)); location.hash = '#/hifz'; },
+  lFinish: () => { const L = H.learn; const n = addCards(L.s, L.from, L.to); logActivity(3); if (L.goal) return goalAfterChunk(); toast(T(`Passage ajouté · ${n} verset(s) en révision`,`أضيف المقطع · ${n} آية للمراجعة`)); location.hash = '#/hifz'; },
   prMore: async () => { const list = $('#pr-list'); loading(list); const more = await findExamples(PR.rules); PR.exs = [...PR.exs.filter(e => e.src === 'lesson'), ...more]; PR.cur = null; $('#pr-stage').innerHTML = ''; drawExList(); },
   prWord: t => playWordsSeq(exPaths(PR.exs[+t.dataset.k])),
   prStart: t => { if (ENG.active) ENG.stop(); startPractice(+t.dataset.k); },

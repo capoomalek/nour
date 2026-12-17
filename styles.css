@@ -638,3 +638,42 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
   .mu-sheet{width:100%;height:auto;max-height:82vh;border-radius:20px 20px 0 0;border-inline-start:0;border-top:1px solid var(--border2)}
   .mu-sws{grid-template-columns:repeat(5,1fr);gap:5px}
 }
+
+/* ============ v14 : objectif quotidien + flashcards ============ */
+.goal-card{border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 9%,var(--card)),var(--card))}
+.goal-card.done{border-color:color-mix(in srgb,var(--gold) 45%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 10%,var(--card)),var(--card))}
+.goal-empty{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.goal-top{display:flex;align-items:flex-start;gap:12px}
+.goal-ic{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--card2);border:1px solid var(--border)}
+.goal-k{text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.goal-streak{flex:none;padding:5px 10px;border-radius:20px;background:var(--gold-soft);color:var(--gold);font-weight:700;font-size:14px}
+.goal-ok{display:inline-flex;align-items:center;gap:6px;color:var(--gold);font-weight:600;font-size:14px;margin-inline-end:6px}
+.goal-ok svg{width:18px;height:18px}
+.goal-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.goal-hist{display:flex;gap:3px}
+.goal-hist i{width:12px;height:12px;border-radius:3px;background:var(--card2);border:1px solid var(--border)}
+.goal-hist i.part{background:var(--gold-soft);border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
+.goal-hist i.ok{background:var(--accent);border-color:var(--accent)}
+.goal-hist i.td{outline:2px solid var(--text);outline-offset:1px}
+.goal-est{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:13.5px;display:flex;gap:8px;align-items:center}
+.goal-est svg{width:16px;height:16px;flex:none}
+.fc-num{display:flex;flex-direction:column;align-items:center;min-width:54px}
+.fc-num b{font-size:24px;line-height:1.1}
+.fc-wrap{max-width:720px}
+.fc-card{perspective:1600px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fc-in{display:grid;transition:transform .55s var(--ease);transform-style:preserve-3d}
+.fc-card.flipped .fc-in{transform:rotateY(180deg)}
+.fc-face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-height:min(56vh,440px);border-radius:24px;border:1px solid var(--border2);background:var(--card);box-shadow:var(--shadow);padding:22px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.fc-card.new .fc-front{border-color:color-mix(in srgb,var(--gold) 45%,var(--border2))}
+.fc-back{transform:rotateY(180deg);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 7%,var(--card)),var(--card))}
+.fc-type{font-size:11.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:600}
+.fc-qt{font-size:17px;font-weight:600;margin-bottom:6px}
+.fc-q{font-family:var(--font-quran);font-size:calc(var(--quran-size)*1.05);direction:rtl;line-height:2.1;max-height:42vh;overflow:auto}
+.fc-q.sm{font-size:calc(var(--quran-size)*.75);color:var(--muted)}
+.fc-big{font-size:30px;font-weight:700;color:var(--accent)}
+.fc-ref{font-size:13px;color:var(--accent);background:var(--accent-soft);padding:3px 12px;border-radius:20px}
+.fc-ans{font-size:14.5px;color:var(--muted)}
+.fc-tr{font-size:17px;line-height:1.6;max-width:560px}
+.fc-tap{margin-top:auto;padding-top:10px}
+.fc-grade{opacity:0;pointer-events:none;transition:opacity .25s}
+.fc-grade.show{opacity:1;pointer-events:auto}
