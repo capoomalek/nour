@@ -883,7 +883,7 @@ document.addEventListener('click', e => {
   const det = e.target.closest('.rw[data-det]');
   if (det) { const r = REC.results[+det.dataset.det]; if (r) showWordResult(+det.dataset.wi, e.clientX, e.clientY, r); return; }
   const tw = e.target.closest('#tj-text .tw'); if (tw && TJV.res) { tjWordPop(+tw.dataset.i, e.clientX, e.clientY); return; }
-  const rw = e.target.closest('#r-text .rw, #hz .rw, #fz .rw, #pr-text .rw');
+  const rw = e.target.closest('#r-text .rw, #hz .rw, #fz .rw, #pr-text .rw, #fc-z .rw');
   if (rw && (rw.classList.contains('err') || rw.classList.contains('fixed') || rw.classList.contains('ok'))) { showWordResult(+rw.dataset.wi, e.clientX, e.clientY); return; }
   if (rw && rw.classList.contains('hid')) { ENG.revealIdx.add(+rw.dataset.wi); ENG.hints++; ENG.render(); return; }
   if (!e.target.closest('.popover')) closePop();

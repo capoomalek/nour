@@ -43,6 +43,7 @@ const ICONS = {
   eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff:'<path d="M9.9 4.2A10 10 0 0 1 12 4c7 0 10 8 10 8a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13 13 0 0 0 2 12s3 8 10 8a9 9 0 0 0 5.4-1.6"/><path d="m2 2 20 20"/>',
   volume:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
+  alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
   repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   award:'<circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/>',
   download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
@@ -253,6 +254,8 @@ const player = {
     const bar = $('#player'); if (!bar) return;
     if (PL.surah != null || PL.single) bar.classList.add('show');
     $('#pl-play').innerHTML = ic(audio.paused ? 'play' : 'pause');
+    const art = $('#pl-art'); if (art) art.textContent = PL.single ? '' : PL.surahMode ? '' : AR_DIGITS(PL.idx + 1); if (art) art.classList.toggle('ic', !art.textContent); if (art && !art.textContent) art.innerHTML = ic('volume');
+    $('#player').classList.toggle('playing', !audio.paused);
     $('#pl-title').textContent = PL.single ? `${T('Verset','الآية')} ${PL.label}` : PL.surahMode ? `${surahName(PL.surah)} · ${T('sourate entière','السورة كاملة')}` : `${surahName(PL.surah)} · ${T('verset','الآية')} ${PL.idx+1}`;
     $('#pl-sub').textContent = (PL.single && PL.hafs ? reciterName(S.reciter) : reciterName(curRec())) + ' · ' + riwayaName(riwaya()) + (S.repeat !== 1 ? ` · ${T('répétition','تكرار')} ${S.repeat === 0 ? '∞' : '×'+S.repeat}` : '');
   },
@@ -260,7 +263,8 @@ const player = {
 audio.addEventListener('ended', () => player.ended());
 audio.addEventListener('play', () => player.ui());
 audio.addEventListener('pause', () => player.ui());
-audio.addEventListener('timeupdate', () => { const b = $('#pl-bar i'); if (b && audio.duration) b.style.width = (audio.currentTime / audio.duration * 100) + '%'; });
+const fmtT = t => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00';
+audio.addEventListener('timeupdate', () => { const b = $('#pl-bar i'); if (b && audio.duration) b.style.width = (audio.currentTime / audio.duration * 100) + '%'; const c = $('#pl-cur'), d = $('#pl-dur'); if (c) c.textContent = fmtT(audio.currentTime); if (d) d.textContent = fmtT(audio.duration); });
 
 const wordAudio = new Audio();
 function stopWordAudio() { wordAudio.pause(); }

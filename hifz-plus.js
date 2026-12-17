@@ -174,14 +174,28 @@ function goalDoneView(el, t) {
 
 /* ================= CARTES DE RÉCITATION : on voit le début, on complète à voix haute ================= */
 const FC_TYPES = {
+  err:   { fr:'Mes erreurs', ar:'أخطائي', q:['Reprends là où tu t\'étais trompé','استأنف من موضع خطئك'] },
   suite: { fr:'Compléter le verset', ar:'أكمل الآية', q:['Complète le verset à voix haute','أكمل الآية بصوتك'] },
   next:  { fr:'Verset suivant', ar:'الآية التالية', q:['Récite le verset qui suit','سمّع الآية التالية'] },
   page:  { fr:'Début de page', ar:'بداية الصفحة', q:['Récite le premier verset de cette page','سمّع أول آية في هذه الصفحة'] },
 };
-const fcTypes = () => { const t = (S.fcTypes || []).filter(k => FC_TYPES[k]); return t.length ? t : ['suite','next','page']; };
+const fcTypes = () => { const t = (S.fcTypes || []).filter(k => FC_TYPES[k]); return t.length ? t : ['err','suite','next','page']; };
+/* versets où une faute a été enregistrée (révision, récitation, cartes) : mot fautif le plus ancien de chaque verset */
+function fcErrAyahs() {
+  const m = {};
+  Object.entries(P.weak || {}).forEach(([k, v]) => { if (v.err * 2 - v.ok <= 0) return; const [s, a, wi] = k.split(':').map(Number); const key = `${s}:${a}`; if (!m[key] || wi < m[key].wi) m[key] = { wi, score:(m[key]?.score || 0) + v.err * 2 - v.ok }; else m[key].score += v.err * 2 - v.ok; });
+  return m;
+}
+const FC_GIVEN = { one:['1er mot','الكلمة الأولى'], few:['Quelques mots','بضع كلمات'], half:['La moitié','النصف'], mix:['Mélangé','متنوّع'] };
+function fcGivenN(nw) {
+  let g = S.fcGiven || 'mix'; if (g === 'mix') g = ['one', 'few', 'few', 'half'][Math.floor(Math.random() * 4)];
+  if (nw <= 2) return 1;
+  return g === 'one' ? 1 : g === 'half' ? Math.max(1, Math.floor(nw / 2)) : Math.min(4, Math.max(2, Math.round(nw / 4)));
+}
 function fcPool() {
   const types = new Set(fcTypes()), out = [], pages = new Set();
   const keys = Object.keys(P.srs).map(k => k.split(':').map(Number)).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  if (types.has('err')) Object.keys(fcErrAyahs()).forEach(k => out.push('err|' + k));
   for (const [s, a] of keys) {
     const k = `${s}:${a}`;
     if (types.has('suite')) out.push('suite|' + k);
@@ -194,10 +208,13 @@ function fcPool() {
 function fcSession() {
   P.fc = P.fc || {};
   const pool = fcPool();
-  const due = pool.filter(id => P.fc[id] && P.fc[id].due <= today());
+  const errs = fcErrAyahs();
+  /* une carte « erreur » est due tant que la faute n'est pas corrigée (une fois par jour au plus) */
+  const due = pool.filter(id => id.startsWith('err|') ? P.fc[id]?.last !== today() : (P.fc[id] && P.fc[id].due <= today()))
+    .sort((x, y) => (y.startsWith('err|') - x.startsWith('err|')) || ((errs[y.split('|')[1]]?.score || 0) - (errs[x.split('|')[1]]?.score || 0)) || ((P.srs[y.split('|')[1]]?.lapses || 0) - (P.srs[x.split('|')[1]]?.lapses || 0)));
   const newToday = Object.entries(P.fc).filter(([id, c]) => c.added === today() && FC_TYPES[id.split('|')[0]]).length;
   const quota = Math.max(0, (S.fcNew || 20) - newToday);
-  const freshAll = pool.filter(id => !P.fc[id]);
+  const freshAll = pool.filter(id => !P.fc[id] && !id.startsWith('err|'));
   return { due, fresh: Math.min(quota, freshAll.length), freshAll, pool };
 }
 function hifzCardsHtml() {
@@ -206,7 +223,9 @@ function hifzCardsHtml() {
   return `<div class="card fc-dash"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="h3">🎙️ ${T('Cartes de récitation','بطاقات التسميع')}</div>
       <div class="small muted" style="margin-top:4px">${T('La carte te donne le début (d\'un verset, du verset précédent ou d\'une page) : tu complètes à voix haute, le micro vérifie. Les cartes reviennent au bon moment.','تعطيك البطاقة البداية (آية أو الآية السابقة أو صفحة) فتكمل بصوتك ويتحقق الميكروفون. تعود البطاقات في الوقت المناسب.')}</div></div>
     <div class="row" style="gap:14px"><div class="fc-num"><b style="color:#6aa8ff">${f.due.length}</b><span class="tiny muted">${T('à revoir','للمراجعة')}</span></div><div class="fc-num"><b style="color:var(--gold)">${f.fresh}</b><span class="tiny muted">${T('nouvelles','جديدة')}</span></div></div></div>
+    ${Object.keys(fcErrAyahs()).length ? `<div class="fc-errnote">${ic('alert')} ${T(`${Object.keys(fcErrAyahs()).length} verset(s) avec des fautes : ils passent en premier`, `${Object.keys(fcErrAyahs()).length} آية فيها أخطاء: تأتي أولًا`)}</div>` : ''}
     <div class="row wrap" style="margin:14px 0 4px;gap:6px">${Object.entries(FC_TYPES).map(([k, t]) => `<button class="chip ${types.includes(k) ? 'on' : ''}" data-act="fcType" data-k="${k}">${S.lang === 'ar' ? t.ar : t.fr}</button>`).join('')}</div>
+    <div class="row wrap" style="margin-top:10px;gap:6px"><span class="small muted">${T('Début donné','البداية المعطاة')} :</span>${Object.entries(FC_GIVEN).map(([k, l]) => `<button class="chip ${(S.fcGiven || 'mix') === k ? 'on' : ''}" data-act="fcGiven" data-k="${k}">${T(...l)}</button>`).join('')}</div>
     <div class="row wrap" style="margin-top:12px;justify-content:space-between">
       <button class="btn primary" data-act="go" data-href="#/hifz/cards" ${n ? '' : 'disabled'}>${ic('mic')} ${T('Commencer','ابدأ')}${n ? ' · ' + n : ''}</button>
       <label class="small muted row" style="gap:6px">${T('Nouvelles cartes / jour','بطاقات جديدة / يوم')}<select class="select" id="fc-new" style="padding:6px 8px">${[10, 20, 30, 50, 100].map(x => `<option ${x === (S.fcNew || 20) ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
@@ -216,7 +235,8 @@ function hifzCardsHtml() {
 const FC = { queue:[], cur:null, done:0, total:0, stats:[0, 0, 0, 0], revealed:false, hintMode:false, res:null, endA:0, ref:'' };
 async function hifzCards(el) {
   const f = fcSession();
-  FC.queue = [...shuffle(f.due), ...shuffle(f.freshAll).slice(0, f.fresh)];
+  const errQ = f.due.filter(id => id.startsWith('err|')), dueQ = f.due.filter(id => !id.startsWith('err|'));
+  FC.queue = [...errQ, ...shuffle(dueQ), ...shuffle(f.freshAll).slice(0, f.fresh)];
   FC.done = 0; FC.total = FC.queue.length; FC.stats = [0, 0, 0, 0];
   if (!FC.total) { el.innerHTML = `<div class="view-inner fade"><div class="card empty"><div class="big">🎙️</div><div class="h3">${T('Aucune carte pour aujourd\'hui','لا بطاقات اليوم')}</div><p class="muted" style="margin:8px 0 16px">${T('Tout est à jour. Reviens demain, ou apprends de nouveaux versets.','كل شيء محدَّث. عد غدًا أو احفظ آيات جديدة.')}</p><button class="btn primary" data-act="go" data-href="#/hifz">${T('Retour','رجوع')}</button></div></div>`; return; }
   el.innerHTML = `<div class="view-inner fade" style="max-width:920px" id="fc-stage"></div>`;
@@ -226,12 +246,13 @@ const fcPlain = (raw, s, a, n) => { let w = engWordsFrom(raw, s, a); if (n) w = 
 function fcDraw() {
   const z = $('#fc-z'); if (!z) return;
   setWordsHtml(z, engWordsHtml(FC.revealed ? 'none' : (FC.hintMode ? 'hint' : 'blind'), FC.revealed) + endMark(FC.endA));
+  $$('.rw', z).forEach((w, i) => w.classList.toggle('given', i < (FC.given || 0)));
   followNext(z); const nr = $('#fc-rules'); if (nr) nr.innerHTML = nextRulesHtml();
 }
 async function fcShow() {
   const st = $('#fc-stage'); if (!st) return;
   if (!FC.queue.length) { if (ENG.active) ENG.stop(); return fcEnd(st); }
-  const id = FC.cur = FC.queue[0]; FC.revealed = false; FC.hintMode = false; FC.res = null;
+  const id = FC.cur = FC.queue[0]; FC.revealed = false; FC.hintMode = false; FC.res = null; FC.given = 0;
   const [type, key] = id.split('|');
   let s, a, prompt = '', given = 0;
   try {
@@ -241,12 +262,17 @@ async function fcShow() {
       prompt = `<div class="fc-big">${T('Page','الصفحة')} ${p}</div><div class="small muted">${T('Juz','الجزء')} ${d.ayahs[a - 1].juz}${a === 1 ? ' · ' + T('début de','بداية') + ' ' + esc(surahName(s)) : ''}</div>`;
     } else {
       const [s0, a0] = key.split(':').map(Number); const d = await api.surah(s0);
-      if (type === 'next') {
+      if (type === 'err') {
+        s = s0; a = a0; FC.words = engWordsFrom(d.ayahs[a - 1].raw, s, a);
+        const e = fcErrAyahs()[key]; given = Math.max(0, Math.min(FC.words.length - 1, (e?.wi || 1) - 1));
+        const bad = e ? P.weak[`${key}:${e.wi}`] : null;
+        prompt = `<div class="fc-ref">${esc(surahName(s))} ${key}</div>` + (bad ? `<div class="fc-errnote">${ic('alert')} ${T('Faute enregistrée sur','خطأ مسجَّل في')} <b class="ar-inline">${esc(bad.t)}</b>${bad.said ? ` · ${T('tu avais dit','قلتَ')} <span class="ar-inline">${esc(bad.said)}</span>` : ''}</div>` : '') + (!given && a > 1 ? `<div class="context">… ${fcPlain(d.ayahs[a - 2].raw, s, a - 1, 6)}</div>` : '');
+      } else if (type === 'next') {
         s = s0; a = a0 + 1; FC.words = engWordsFrom(d.ayahs[a - 1].raw, s, a);
         prompt = `<div class="fc-ref">${esc(surahName(s0))} ${key}</div><div class="fc-q">${fcPlain(d.ayahs[a0 - 1].raw, s0, a0)} ${endMark(a0)}</div>`;
       } else {
         s = s0; a = a0; FC.words = engWordsFrom(d.ayahs[a - 1].raw, s, a);
-        const nw = FC.words.length; given = nw <= 2 ? 1 : Math.min(4, Math.max(1, Math.round(nw / 4)));
+        given = fcGivenN(FC.words.length);
         prompt = `<div class="fc-ref">${esc(surahName(s))} ${key}</div>` + (a > 1 ? `<div class="context">… ${fcPlain(d.ayahs[a - 2].raw, s, a - 1, 6)}</div>` : '');
       }
     }
@@ -275,7 +301,8 @@ async function fcShow() {
   ENG.revealIdx = new Set();
   ENG.setWords(FC.words, { ctx:{ s, a }, first: a === 1, onRender: fcDraw, onComplete: res => { FC.res = res; fcResult(res); } });
   if (given) {   /* les premiers mots sont donnés : ils comptent comme déjà dits */
-    for (let i = 0; i < given && i < ENG.info.length; i++) ENG.info[i] = { st:1, heard:[] };
+    for (let i = 0; i < given && i < ENG.info.length; i++) { ENG.info[i] = { st:1, heard:[] }; ENG.revealIdx.add(i); }
+    FC.given = given;
     ENG.ptr = given; while (ENG.ptr < ENG.words.length && !ENG.words[ENG.ptr].n) ENG.ptr++;
     ENG.base = cloneInfo(ENG.info); ENG.basePtr = ENG.ptr; ENG.render();
   }
@@ -286,9 +313,9 @@ function fcResult(res) {
   FC.revealed = true; if (ENG.active) ENG.stop(); fcDraw();
   const c = P.fc[FC.cur] || { ef:2.5, int:0, reps:0 }, sug = suggestGrade(res);
   const lbl = g => g === 0 ? T('bientôt','قريبًا') : nextInterval(c, g) + T(' j',' ي');
-  $('#fc-actions').innerHTML = `<button class="btn" data-act="playRef" data-ref="${FC.ref}">${ic('volume')} ${T('Écouter le récitateur','استمع للقارئ')}</button>`;
+  $('#fc-actions').innerHTML = `<button class="btn" data-act="fcRetry">${ic('repeat')} ${T('Recommencer','أعد')}</button><button class="btn" data-act="playRef" data-ref="${FC.ref}">${ic('volume')} ${T('Écouter','استمع')}</button>`;
   $('#fc-help').textContent = res ? (res.err ? T('Des fautes ont été repérées. Note-toi :','وُجدت أخطاء. قيّم نفسك:') : T('Bravo ! Note-toi :','أحسنت! قيّم نفسك:')) : T('Comment ça s\'est passé ?','كيف كان الأداء؟');
-  $('#fc-res').innerHTML = res ? `<div style="margin-top:12px">${resultSummary(res)}</div>` : '';
+  $('#fc-res').innerHTML = res ? `<div style="margin-top:12px">${resultSummary(res)}</div>${res.err || res.fixed ? `<p class="tiny muted" style="margin-top:6px">${T('Les fautes sont gardées : ce verset reviendra dans « Mes erreurs » jusqu\'à ce qu\'il soit juste.','الأخطاء محفوظة: ستعود هذه الآية في «أخطائي» حتى تصحّ.')}</p>` : ''}` : '';
   $('#fc-grade').innerHTML = `<div class="grade fade">${[[0, T('Oublié','نسيت')], [1, T('Difficile','صعب')], [2, T('Bien','جيد')], [3, T('Facile','سهل')]].map(([g, l]) => `<button class="g${g} ${sug === g ? 'sugg' : ''}" data-act="fcGrade" data-g="${g}">${l}<small>${lbl(g)}${sug === g ? ' · ' + T('suggéré','مقترح') : ''}</small></button>`).join('')}</div>`;
 }
 function fcGrade(g) {
@@ -300,6 +327,7 @@ function fcGrade(g) {
   c.ef = Math.max(1.3, c.ef + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)); c.last = today();
   saveP(); logActivity();
   FC.stats[g]++; FC.queue.shift();
+  if (id.startsWith('err|') && g > 0) c.due = today();
   if (g === 0) FC.queue.splice(Math.min(FC.queue.length, 4), 0, id); else FC.done++;
   fcShow();
 }
@@ -321,5 +349,7 @@ Object.assign(ACT, {
   fcWord: () => { const i = ENG.hint(); if (i != null) { ENG.revealIdx.add(i); fcDraw(); } },
   fcReveal: () => { if (ENG.active) ENG.stop(); fcResult(FC.res); },
   fcGrade: t => fcGrade(+t.dataset.g),
+  fcRetry: () => { if (ENG.active) ENG.stop(); fcShow(); },
+  fcGiven: t => { S.fcGiven = t.dataset.k; saveS(); route(); },
   fcType: t => { const k = t.dataset.k; let ts = [...fcTypes()]; ts = ts.includes(k) ? ts.filter(x => x !== k) : [...ts, k]; if (!ts.length) return toast(T('Garde au moins un type de carte','أبقِ نوعًا واحدًا على الأقل')); S.fcTypes = ts; saveS(); route(); },
 });
