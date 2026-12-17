@@ -1,5 +1,7 @@
 /* ============ NOUR — moteur de récitation (reconnaissance vocale, fautes, sons, enregistrement) ============ */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const IS_CHROME = /Chrome\//.test(navigator.userAgent) && !/Edg\/|OPR\/|Brave/.test(navigator.userAgent) && !navigator.brave;
 const LETTER_NAMES = { 'ا':'الف','ل':'لام','م':'ميم','ر':'را','ك':'كاف','ه':'ها','ي':'يا','ع':'عين','ص':'صاد','ط':'طا','س':'سين','ح':'حا','ق':'قاف','ن':'نون' };
 /* lettres que la reconnaissance vocale confond souvent (accent, emphase) */
@@ -36,7 +38,8 @@ function beep(kind) {
 /* ---------- enregistrement de ta voix (pour comparer ton tajweed) ---------- */
 const RECORD = { mr:null, chunks:[], stream:null };
 async function recStart() {
-  if (!S.record || !navigator.mediaDevices || !window.MediaRecorder) return;
+  /* sur téléphone, le micro ne peut pas servir à la fois à l'enregistrement et à la reconnaissance vocale */
+  if (!S.record || IS_MOBILE || !navigator.mediaDevices || !window.MediaRecorder) return;
   try {
     RECORD.stream = RECORD.stream || await navigator.mediaDevices.getUserMedia({ audio:true });
     if (RECORD.mr && RECORD.mr.state === 'recording') return;
@@ -74,7 +77,11 @@ const ENG = {
     if (this.active) { recStart(); this.align(); }
     this.render();
   },
-  render() { this.onRender && this.onRender(); },
+  render() {
+    this.onRender && this.onRender();
+    const d = document.getElementById('dock-heard');
+    if (d) d.innerHTML = this.active ? (this.lastError ? `<span style="color:var(--danger)">${esc(micErrorText(this.lastError))}</span>` : this.lastHeard ? `<span class="dot-live"></span>${esc(this.lastHeard)}` : `<span class="dot-live"></span>${T('J\'écoute… parle normalement','أستمع… تكلّم بشكل طبيعي')}`) : (this.lastError ? `<span style="color:var(--danger)">${esc(micErrorText(this.lastError))}</span>` : '');
+  },
   tokens() {
     const f = this.finals.flatMap(x => norm(x).split(' ').filter(Boolean).map(t => ({ t, final:true })));
     const i = norm(this.interim).split(' ').filter(Boolean).map(t => ({ t, final:false }));
@@ -144,12 +151,23 @@ const ENG = {
   start() {
     if (!SR) return false;
     const rec = new SR(); rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-    rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) this.finals.push(t); else interim += ' ' + t; } this.interim = interim; this.align(); };
+    /* on reconstruit tout à partir de e.results : sur Chrome Android, un résultat final répète souvent les précédents */
+    rec.onresult = e => {
+      const fin = []; let interim = '';
+      for (let i = 0; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin.push(t); else interim += ' ' + t; }
+      const ded = [];
+      fin.forEach(t => { const n = norm(t), last = ded.length ? norm(ded[ded.length-1]) : ''; if (last && n.startsWith(last)) ded[ded.length-1] = t; else if (!(last && last.startsWith(n))) ded.push(t); });
+      const lastF = ded.length ? norm(ded.join(' ')) : '', it = norm(interim);
+      if (lastF && it.startsWith(lastF)) interim = it.slice(lastF.length);
+      this.finals = ded; this.interim = interim; this.lastError = null; this.align();
+    };
+    rec.onstart = () => { this.lastError = null; this.render(); };
     rec.onerror = e => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { toast(T('Accès au micro refusé','تم رفض الوصول إلى الميكروفون')); this.stop(); }
       else if (e.error === 'network') { this.stop(); micWarning(true); }
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') { this.lastError = e.error; this.render(); if (e.error === 'audio-capture' || e.error === 'language-not-supported') this.stop(); }
     };
-    rec.onend = () => { if (this.active) { this.base = cloneInfo(this.info); this.basePtr = this.ptr; this.finals = []; this.interim = ''; this.offset = 0; try { rec.start(); } catch {} } };
+    rec.onend = () => { if (this.active) { this.sessions = (this.sessions || 0) + 1; this.base = cloneInfo(this.info); this.basePtr = this.ptr; this.finals = []; this.interim = ''; this.offset = 0; try { rec.start(); } catch {} } };
     this.rec = rec; this.active = true; this.finals = []; this.interim = ''; this.offset = 0; this.base = cloneInfo(this.info); this.basePtr = this.ptr;
     try { rec.start(); } catch { this.active = false; toast(T('Impossible de démarrer le micro','تعذّر تشغيل الميكروفون')); return false; }
     audio.pause(); recStart(); logActivity(); wakeLock(true);
@@ -200,7 +218,9 @@ function showWordResult(i, x, y, src = ENG) {
 }
 function micWarning(failed) {
   const box = $('#mic-warn'); if (!box) { if (failed) toast(T('La reconnaissance vocale ne répond pas : utilise Google Chrome','التعرف على الصوت لا يستجيب: استخدم متصفح Google Chrome')); return; }
-  if (!failed && IS_CHROME && SR) { box.innerHTML = ''; return; }
+  const standaloneIOS = IS_IOS && (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  if (standaloneIOS) { box.innerHTML = `<div class="card warn"><b>${T('Sur iPhone, le micro ne fonctionne pas dans l\'application installée.','على iPhone لا يعمل الميكروفون داخل التطبيق المثبّت.')}</b><p class="small muted">${T('Ouvre Nour dans Safari (pas depuis l\'icône de l\'écran d\'accueil) et vérifie que Siri / Dictée est activé dans Réglages.','افتح «نور» من متصفح Safari، وتأكد من تفعيل Siri/الإملاء في الإعدادات.')}</p></div>`; return; }
+  if (!failed && (IS_CHROME || (IS_IOS && SR)) && SR) { box.innerHTML = ''; return; }
   box.innerHTML = !SR ? `<div class="card warn" style="--w:var(--danger)"><b>${T('Reconnaissance vocale non disponible dans ce navigateur.','التعرف على الصوت غير متاح في هذا المتصفح.')}</b><p class="small muted">${T('Utilise Google Chrome sur ordinateur ou Android.','استخدم Google Chrome على الحاسوب أو أندرويد.')}</p></div>`
     : `<div class="card warn"><b>${failed ? T('Le service de reconnaissance vocale ne répond pas.','خدمة التعرف على الصوت لا تستجيب.') : T('Navigateur non recommandé pour le micro.','هذا المتصفح غير مناسب للميكروفون.')}</b><p class="small muted">${IS_CHROME ? T('Vérifie ta connexion, désactive un éventuel VPN ou bloqueur, puis réessaie.','تحقق من الاتصال، وعطّل أي VPN أو مانع إعلانات، ثم أعد المحاولة.') : T('La reconnaissance vocale fonctionne de façon fiable seulement dans <b>Google Chrome</b>. Edge, Brave et Opera renvoient souvent une erreur « network ».','التعرف على الصوت يعمل بشكل موثوق في <b>Google Chrome</b> فقط، أما Edge وBrave وOpera فكثيرًا ما تُظهر خطأ «network».')}</p></div>`;
 }
@@ -254,3 +274,7 @@ function recordWeakWords(res) {
 }
 
 function recLegendHtml() { return `<div class="legend-rec"><span><i style="background:var(--accent)"></i>${T('juste','صحيح')}</span><span><i style="background:var(--danger)"></i>${T('faute','خطأ')}</span><span><i style="background:var(--gold)"></i>${T('faute corrigée','خطأ مُصحَّح')}</span><span>${T('Tu peux revenir quelques mots en arrière : ce n\'est pas compté comme faute.','يمكنك الرجوع بضع كلمات: لا يُحسب ذلك خطأً.')}</span></div>`; }
+
+function micErrorText(code) {
+  return ({ 'audio-capture': T('Micro introuvable ou utilisé par une autre application. Ferme les autres applis qui utilisent le micro.','الميكروفون غير متاح أو يستخدمه تطبيق آخر.'), 'not-allowed': T('Accès au micro refusé : autorise-le dans les réglages du navigateur.','تم رفض الوصول إلى الميكروفون: اسمح به من إعدادات المتصفح.'), 'service-not-allowed': T('La reconnaissance vocale est bloquée par le navigateur.','التعرف على الصوت محظور في المتصفح.'), 'language-not-supported': T('L\'arabe n\'est pas pris en charge par la reconnaissance vocale de cet appareil.','العربية غير مدعومة في التعرف على الصوت على هذا الجهاز.'), 'network': T('Pas de connexion au service de reconnaissance vocale.','لا اتصال بخدمة التعرف على الصوت.') })[code] || (T('Erreur micro : ','خطأ في الميكروفون: ') + code);
+}

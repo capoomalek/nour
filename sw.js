@@ -1,5 +1,5 @@
 /* Nour — service worker : application installable et utilisable hors ligne */
-const VERSION = 'nour-v6';
+const VERSION = 'nour-v7';
 const DATA = 'nour-data-v1';
 const SHELL = ['./', 'index.html', 'Nour.html', 'styles.css', 'data.js', 'core.js', 'engine.js', 'practice.js', 'views.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const DATA_HOSTS = ['api.alquran.cloud', 'api.quran.com', 'cdn.jsdelivr.net', 'raw.githubusercontent.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'mp3quran.net'];

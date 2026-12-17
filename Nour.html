@@ -434,6 +434,41 @@ details summary{list-style:none}
 [dir="rtl"] .popover .pop-x{float:left;margin:-18px 0 0 -8px}
 .popover .pop-x:hover{color:var(--text)}
 .popover.sheet{left:8px;right:8px;top:auto;bottom:calc(70px + env(safe-area-inset-bottom));max-width:none;min-width:0;max-height:62vh;border-radius:20px}
+
+/* ============ v7 : barre de micro (dock) adaptée au téléphone ============ */
+.dock{margin-top:16px}
+.dock-row{display:flex;flex-direction:column-reverse;align-items:center;gap:14px}
+.dock .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.dock-heard{min-height:22px;font-family:var(--font-ar);direction:rtl;color:var(--muted);font-size:17px;text-align:center;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot-live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--danger);margin-inline-end:8px;vertical-align:middle;animation:pulse 1.4s infinite}
+@media (max-width:820px){
+  .hifz-stage{padding:14px 10px 10px}
+  .hifz-stage .context{font-size:17px;line-height:1.8}
+  .rec-text{font-size:min(var(--quran-size),27px);line-height:2.15}
+  .legend-rec span:last-child,.steps{display:none}
+  .legend-rec{gap:10px;margin-top:6px}
+  #hz-help,#fz-status,#r-status{font-size:12px;margin-top:6px}
+  .flow-box{max-height:none;overflow:visible}
+  .dock{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:38;margin:0;padding:8px 10px 10px;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--border2);box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+  .dock-heard{font-size:15px;margin-bottom:4px;padding:0 4px}
+  .dock-row{flex-direction:row;align-items:center;gap:10px}
+  .dock .acts{flex:1;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .dock .acts::-webkit-scrollbar{display:none}
+  .dock .acts .btn{flex:none;padding:9px 12px;font-size:13px}
+  .dock .mic{width:62px;height:62px;flex:none;margin:0}
+  .dock .mic svg{width:26px;height:26px}
+  body:has(.dock) .view{padding-bottom:230px}
+  body:has(.dock) .player{bottom:calc(150px + env(safe-area-inset-bottom))}
+  .grade{gap:6px}.grade button{padding:10px 4px}
+}
+@keyframes fadeOnly{from{opacity:0}to{opacity:1}}
+@media (max-width:820px){
+  /* une animation avec transform casserait la barre fixe du micro : fondu simple sur téléphone */
+  .fade{animation-name:fadeOnly}
+  .dock{bottom:calc(64px + env(safe-area-inset-bottom))}
+  .mobile-nav{height:calc(64px + env(safe-area-inset-bottom))}
+}
+.dock-heard:empty{display:none}
 </style>
 </head>
 <body>
@@ -1045,6 +1080,8 @@ function surahOptions(sel) { return SURAHS.map(s => `<option value="${s.n}" ${s.
 
 /* ============ NOUR — moteur de récitation (reconnaissance vocale, fautes, sons, enregistrement) ============ */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const IS_CHROME = /Chrome\//.test(navigator.userAgent) && !/Edg\/|OPR\/|Brave/.test(navigator.userAgent) && !navigator.brave;
 const LETTER_NAMES = { 'ا':'الف','ل':'لام','م':'ميم','ر':'را','ك':'كاف','ه':'ها','ي':'يا','ع':'عين','ص':'صاد','ط':'طا','س':'سين','ح':'حا','ق':'قاف','ن':'نون' };
 /* lettres que la reconnaissance vocale confond souvent (accent, emphase) */
@@ -1081,7 +1118,8 @@ function beep(kind) {
 /* ---------- enregistrement de ta voix (pour comparer ton tajweed) ---------- */
 const RECORD = { mr:null, chunks:[], stream:null };
 async function recStart() {
-  if (!S.record || !navigator.mediaDevices || !window.MediaRecorder) return;
+  /* sur téléphone, le micro ne peut pas servir à la fois à l'enregistrement et à la reconnaissance vocale */
+  if (!S.record || IS_MOBILE || !navigator.mediaDevices || !window.MediaRecorder) return;
   try {
     RECORD.stream = RECORD.stream || await navigator.mediaDevices.getUserMedia({ audio:true });
     if (RECORD.mr && RECORD.mr.state === 'recording') return;
@@ -1119,7 +1157,11 @@ const ENG = {
     if (this.active) { recStart(); this.align(); }
     this.render();
   },
-  render() { this.onRender && this.onRender(); },
+  render() {
+    this.onRender && this.onRender();
+    const d = document.getElementById('dock-heard');
+    if (d) d.innerHTML = this.active ? (this.lastError ? `<span style="color:var(--danger)">${esc(micErrorText(this.lastError))}</span>` : this.lastHeard ? `<span class="dot-live"></span>${esc(this.lastHeard)}` : `<span class="dot-live"></span>${T('J\'écoute… parle normalement','أستمع… تكلّم بشكل طبيعي')}`) : (this.lastError ? `<span style="color:var(--danger)">${esc(micErrorText(this.lastError))}</span>` : '');
+  },
   tokens() {
     const f = this.finals.flatMap(x => norm(x).split(' ').filter(Boolean).map(t => ({ t, final:true })));
     const i = norm(this.interim).split(' ').filter(Boolean).map(t => ({ t, final:false }));
@@ -1189,12 +1231,23 @@ const ENG = {
   start() {
     if (!SR) return false;
     const rec = new SR(); rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-    rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) this.finals.push(t); else interim += ' ' + t; } this.interim = interim; this.align(); };
+    /* on reconstruit tout à partir de e.results : sur Chrome Android, un résultat final répète souvent les précédents */
+    rec.onresult = e => {
+      const fin = []; let interim = '';
+      for (let i = 0; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin.push(t); else interim += ' ' + t; }
+      const ded = [];
+      fin.forEach(t => { const n = norm(t), last = ded.length ? norm(ded[ded.length-1]) : ''; if (last && n.startsWith(last)) ded[ded.length-1] = t; else if (!(last && last.startsWith(n))) ded.push(t); });
+      const lastF = ded.length ? norm(ded.join(' ')) : '', it = norm(interim);
+      if (lastF && it.startsWith(lastF)) interim = it.slice(lastF.length);
+      this.finals = ded; this.interim = interim; this.lastError = null; this.align();
+    };
+    rec.onstart = () => { this.lastError = null; this.render(); };
     rec.onerror = e => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { toast(T('Accès au micro refusé','تم رفض الوصول إلى الميكروفون')); this.stop(); }
       else if (e.error === 'network') { this.stop(); micWarning(true); }
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') { this.lastError = e.error; this.render(); if (e.error === 'audio-capture' || e.error === 'language-not-supported') this.stop(); }
     };
-    rec.onend = () => { if (this.active) { this.base = cloneInfo(this.info); this.basePtr = this.ptr; this.finals = []; this.interim = ''; this.offset = 0; try { rec.start(); } catch {} } };
+    rec.onend = () => { if (this.active) { this.sessions = (this.sessions || 0) + 1; this.base = cloneInfo(this.info); this.basePtr = this.ptr; this.finals = []; this.interim = ''; this.offset = 0; try { rec.start(); } catch {} } };
     this.rec = rec; this.active = true; this.finals = []; this.interim = ''; this.offset = 0; this.base = cloneInfo(this.info); this.basePtr = this.ptr;
     try { rec.start(); } catch { this.active = false; toast(T('Impossible de démarrer le micro','تعذّر تشغيل الميكروفون')); return false; }
     audio.pause(); recStart(); logActivity(); wakeLock(true);
@@ -1245,7 +1298,9 @@ function showWordResult(i, x, y, src = ENG) {
 }
 function micWarning(failed) {
   const box = $('#mic-warn'); if (!box) { if (failed) toast(T('La reconnaissance vocale ne répond pas : utilise Google Chrome','التعرف على الصوت لا يستجيب: استخدم متصفح Google Chrome')); return; }
-  if (!failed && IS_CHROME && SR) { box.innerHTML = ''; return; }
+  const standaloneIOS = IS_IOS && (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  if (standaloneIOS) { box.innerHTML = `<div class="card warn"><b>${T('Sur iPhone, le micro ne fonctionne pas dans l\'application installée.','على iPhone لا يعمل الميكروفون داخل التطبيق المثبّت.')}</b><p class="small muted">${T('Ouvre Nour dans Safari (pas depuis l\'icône de l\'écran d\'accueil) et vérifie que Siri / Dictée est activé dans Réglages.','افتح «نور» من متصفح Safari، وتأكد من تفعيل Siri/الإملاء في الإعدادات.')}</p></div>`; return; }
+  if (!failed && (IS_CHROME || (IS_IOS && SR)) && SR) { box.innerHTML = ''; return; }
   box.innerHTML = !SR ? `<div class="card warn" style="--w:var(--danger)"><b>${T('Reconnaissance vocale non disponible dans ce navigateur.','التعرف على الصوت غير متاح في هذا المتصفح.')}</b><p class="small muted">${T('Utilise Google Chrome sur ordinateur ou Android.','استخدم Google Chrome على الحاسوب أو أندرويد.')}</p></div>`
     : `<div class="card warn"><b>${failed ? T('Le service de reconnaissance vocale ne répond pas.','خدمة التعرف على الصوت لا تستجيب.') : T('Navigateur non recommandé pour le micro.','هذا المتصفح غير مناسب للميكروفون.')}</b><p class="small muted">${IS_CHROME ? T('Vérifie ta connexion, désactive un éventuel VPN ou bloqueur, puis réessaie.','تحقق من الاتصال، وعطّل أي VPN أو مانع إعلانات، ثم أعد المحاولة.') : T('La reconnaissance vocale fonctionne de façon fiable seulement dans <b>Google Chrome</b>. Edge, Brave et Opera renvoient souvent une erreur « network ».','التعرف على الصوت يعمل بشكل موثوق في <b>Google Chrome</b> فقط، أما Edge وBrave وOpera فكثيرًا ما تُظهر خطأ «network».')}</p></div>`;
 }
@@ -1299,6 +1354,10 @@ function recordWeakWords(res) {
 }
 
 function recLegendHtml() { return `<div class="legend-rec"><span><i style="background:var(--accent)"></i>${T('juste','صحيح')}</span><span><i style="background:var(--danger)"></i>${T('faute','خطأ')}</span><span><i style="background:var(--gold)"></i>${T('faute corrigée','خطأ مُصحَّح')}</span><span>${T('Tu peux revenir quelques mots en arrière : ce n\'est pas compté comme faute.','يمكنك الرجوع بضع كلمات: لا يُحسب ذلك خطأً.')}</span></div>`; }
+
+function micErrorText(code) {
+  return ({ 'audio-capture': T('Micro introuvable ou utilisé par une autre application. Ferme les autres applis qui utilisent le micro.','الميكروفون غير متاح أو يستخدمه تطبيق آخر.'), 'not-allowed': T('Accès au micro refusé : autorise-le dans les réglages du navigateur.','تم رفض الوصول إلى الميكروفون: اسمح به من إعدادات المتصفح.'), 'service-not-allowed': T('La reconnaissance vocale est bloquée par le navigateur.','التعرف على الصوت محظور في المتصفح.'), 'language-not-supported': T('L\'arabe n\'est pas pris en charge par la reconnaissance vocale de cet appareil.','العربية غير مدعومة في التعرف على الصوت على هذا الجهاز.'), 'network': T('Pas de connexion au service de reconnaissance vocale.','لا اتصال بخدمة التعرف على الصوت.') })[code] || (T('Erreur micro : ','خطأ في الميكروفون: ') + code);
+}
 
 /* ============ NOUR — atelier pratique du tajweed ============ */
 const LESSON_RULES = { bases:[], makharij:[], nun:['f','i','a','u'], mim:['c','w'], ghunna:['g','q'], madd:['n','p','o','m'], lam:['l','h'], tafkhim:[], idgham2:['d','b'], waqf:[] };
@@ -1886,13 +1945,12 @@ async function showReviewCard(el = VIEW()) {
       <div class="rec-text" id="hz" style="margin-top:14px"></div>
       <div id="hz-rules"></div>
       ${recLegendHtml()}
-      <div style="margin:18px 0 6px">${micBtnHtml()}</div>
       <p class="small muted" id="hz-help">${T('Appuie sur le micro et récite le verset de mémoire. Tu peux aussi le révéler sans micro.','اضغط على الميكروفون وسمّع الآية من حفظك، أو اكشفها دون ميكروفون.')}</p>
-      <div class="row wrap" style="justify-content:center;margin-top:12px" id="hz-actions">
+      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="hz-actions">
         <button class="btn" data-act="hHint">${ic('bulb')} ${T('Indice (1ʳᵉ lettre)','تلميح (الحرف الأول)')}</button>
         <button class="btn" data-act="hWord">${T('Mot suivant','الكلمة التالية')}</button>
         <button class="btn primary" data-act="hReveal">${ic('eye')} ${T('Révéler','اكشف')}</button>
-      </div>
+      </div>${micBtnHtml()}</div></div>
       <div id="hz-res"></div>
       <div id="hz-grade"></div>
     </div>`;
@@ -1934,14 +1992,13 @@ function renderLearn(el = VIEW()) {
       ${recLegendHtml()}
       ${S.showTr && ay.tr && L.level < 3 ? `<div class="translation" dir="auto" style="margin:14px auto 0">${esc(ay.tr)}</div>` : ''}
       <p class="small muted" style="margin-top:14px">${[T('Écoute le verset, puis lis-le à voix haute au micro en suivant le texte.','استمع إلى الآية، ثم اقرأها بصوت مسموع بالميكروفون متابعًا النص.'),T('Récite au micro en complétant les mots masqués.','سمّع بالميكروفون مكمِّلًا الكلمات المخفية.'),T('Récite en t\'aidant seulement de la première lettre de chaque mot.','سمّع مستعينًا بالحرف الأول من كل كلمة فقط.'),T('Récite entièrement de mémoire : les mots apparaissent quand tu les dis.','سمّع من حفظك كاملًا: تظهر الكلمات عند نطقها.')][L.level]}</p>
-      <div style="margin:14px 0 4px">${micBtnHtml()}</div>
       <div id="hz-res"></div>
-      <div class="row wrap" style="justify-content:center;margin-top:16px">
+      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts">
         <button class="btn" data-act="lListen">${ic('repeat')} ${T('Écouter ×3','استمع ×٣')}</button>
         <button class="btn" data-act="lRetry">${ic('repeat')} ${T('Recommencer','أعد')}</button>
         ${L.level > 0 ? `<button class="btn" data-act="lReveal">${ic(L.revealed?'eyeoff':'eye')} ${L.revealed?T('Masquer','أخفِ'):T('Vérifier','تحقق')}</button>` : ''}
         ${L.level < 3 ? `<button class="btn primary" data-act="lLevel" data-l="${L.level+1}">${T('Étape suivante','المرحلة التالية')} ${ic('arrow','flip')}</button>` : (L.a < L.to ? `<button class="btn primary" data-act="lNext">${T('Verset suivant','الآية التالية')} ${ic('arrow','flip')}</button>` : `<button class="btn primary" data-act="lFinish">${ic('check')} ${T('Terminer et programmer les révisions','إنهاء وجدولة المراجعة')}</button>`)}
-      </div>
+      </div>${micBtnHtml()}</div></div>
       ${L.a > L.from ? `<div style="margin-top:14px"><button class="btn sm ghost" data-act="lChain">${ic('layers')} ${T('Enchaîner les versets','ربط الآيات')} ${L.from}–${L.a}</button></div>` : ''}
     </div></div>`;
   micWarning(false);
@@ -1990,12 +2047,11 @@ async function showFlowBlock() {
       <div class="rec-text flow-box" id="fz"></div>
       <div id="fz-rules"></div>
       ${recLegendHtml()}
-      <div style="margin:16px 0 6px">${micBtnHtml()}</div>
       <div class="small muted" id="fz-status"></div>
-      <div class="row wrap" style="justify-content:center;margin-top:12px" id="fz-actions">
+      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="fz-actions">
         <button class="btn" data-act="fzHint">${ic('bulb')} ${T('Mot suivant','الكلمة التالية')}</button>
         <button class="btn" data-act="fzEnd">${ic('eye')} ${T('Terminer et noter','إنهاء وتقييم')}</button>
-      </div>
+      </div>${micBtnHtml()}</div></div>
       <div id="fz-res"></div>
     </div>`;
   micWarning(false);
@@ -2053,15 +2109,14 @@ async function viewRecite(el, args) {
       <div id="r-rules"></div>
       ${recLegendHtml()}
       <div class="heard" id="r-heard" style="margin-top:12px"></div>
-      <div style="margin:22px 0 10px">${micBtnHtml()}</div>
       <div class="small muted" id="r-status">${T('Appuie sur le micro et commence à réciter. En cas de faute, un son retentit : redis le mot pour corriger, ou continue.','اضغط على الميكروفون وابدأ التلاوة. عند الخطأ يُسمع تنبيه: أعد الكلمة لتصحيحها، أو تابع.')}</div>
       <div id="r-last"></div>
-      <div class="row wrap" style="justify-content:center;margin-top:16px">
+      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts">
         <button class="btn sm" data-act="rListen">${ic('volume')} ${T('Écouter le verset','استمع إلى الآية')}</button>
         <button class="btn sm" data-act="rHint">${ic('bulb')} ${T('Mot suivant','الكلمة التالية')}</button>
         <button class="btn sm" data-act="rRetry">${ic('repeat')} ${T('Recommencer le verset','أعد الآية')}</button>
         <button class="btn sm" data-act="rSkip">${T('Verset suivant','الآية التالية')} ${ic('arrow','flip')}</button>
-      </div>
+      </div>${micBtnHtml()}</div></div>
     </div>
     <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div class="h3">${T('Résultats de la session','نتائج الجلسة')}</div><span class="small muted" id="r-total"></span></div><div id="r-results" class="small muted" style="margin-top:10px">${T('Aucun verset récité pour l\'instant.','لم تُسمَّع أي آية بعد.')}</div></div>
     <div class="card honest"><b>${T('Ce que le micro vérifie — et ce qu\'il ne vérifie pas','ما يتحقق منه الميكروفون وما لا يتحقق منه')}</b><p class="small muted">${T('La reconnaissance vocale repère les <b>mots</b> faux, oubliés, inversés ou sautés. Elle ne peut pas juger la <b>finesse du tajweed</b> (durée des madd, ghunna, qalqala), car elle transcrit le texte sans voyelles. Pour cela, Nour te montre la règle à respecter sur chaque mot et <b>enregistre ta voix</b> : compare « Ma récitation » avec le récitateur. Fais aussi vérifier ta récitation par un enseignant.','التعرف على الصوت يكتشف <b>الكلمات</b> الخاطئة أو المتروكة أو المقدَّمة والمؤخَّرة، لكنه لا يستطيع الحكم على <b>دقائق التجويد</b> (مقادير المدود، والغنة، والقلقلة)، لأنه يكتب النص دون تشكيل. لذلك يعرض «نور» الحكم الواجب في كل كلمة، <b>ويسجّل صوتك</b> لتقارن «تلاوتي» بتلاوة القارئ. واعرض تلاوتك على شيخ متقن.')}</p></div>

@@ -401,13 +401,12 @@ async function showReviewCard(el = VIEW()) {
       <div class="rec-text" id="hz" style="margin-top:14px"></div>
       <div id="hz-rules"></div>
       ${recLegendHtml()}
-      <div style="margin:18px 0 6px">${micBtnHtml()}</div>
       <p class="small muted" id="hz-help">${T('Appuie sur le micro et récite le verset de mémoire. Tu peux aussi le révéler sans micro.','اضغط على الميكروفون وسمّع الآية من حفظك، أو اكشفها دون ميكروفون.')}</p>
-      <div class="row wrap" style="justify-content:center;margin-top:12px" id="hz-actions">
+      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="hz-actions">
         <button class="btn" data-act="hHint">${ic('bulb')} ${T('Indice (1ʳᵉ lettre)','تلميح (الحرف الأول)')}</button>
         <button class="btn" data-act="hWord">${T('Mot suivant','الكلمة التالية')}</button>
         <button class="btn primary" data-act="hReveal">${ic('eye')} ${T('Révéler','اكشف')}</button>
-      </div>
+      </div>${micBtnHtml()}</div></div>
       <div id="hz-res"></div>
       <div id="hz-grade"></div>
     </div>`;
@@ -449,14 +448,13 @@ function renderLearn(el = VIEW()) {
       ${recLegendHtml()}
       ${S.showTr && ay.tr && L.level < 3 ? `<div class="translation" dir="auto" style="margin:14px auto 0">${esc(ay.tr)}</div>` : ''}
       <p class="small muted" style="margin-top:14px">${[T('Écoute le verset, puis lis-le à voix haute au micro en suivant le texte.','استمع إلى الآية، ثم اقرأها بصوت مسموع بالميكروفون متابعًا النص.'),T('Récite au micro en complétant les mots masqués.','سمّع بالميكروفون مكمِّلًا الكلمات المخفية.'),T('Récite en t\'aidant seulement de la première lettre de chaque mot.','سمّع مستعينًا بالحرف الأول من كل كلمة فقط.'),T('Récite entièrement de mémoire : les mots apparaissent quand tu les dis.','سمّع من حفظك كاملًا: تظهر الكلمات عند نطقها.')][L.level]}</p>
-      <div style="margin:14px 0 4px">${micBtnHtml()}</div>
       <div id="hz-res"></div>
-      <div class="row wrap" style="justify-content:center;margin-top:16px">
+      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts">
         <button class="btn" data-act="lListen">${ic('repeat')} ${T('Écouter ×3','استمع ×٣')}</button>
         <button class="btn" data-act="lRetry">${ic('repeat')} ${T('Recommencer','أعد')}</button>
         ${L.level > 0 ? `<button class="btn" data-act="lReveal">${ic(L.revealed?'eyeoff':'eye')} ${L.revealed?T('Masquer','أخفِ'):T('Vérifier','تحقق')}</button>` : ''}
         ${L.level < 3 ? `<button class="btn primary" data-act="lLevel" data-l="${L.level+1}">${T('Étape suivante','المرحلة التالية')} ${ic('arrow','flip')}</button>` : (L.a < L.to ? `<button class="btn primary" data-act="lNext">${T('Verset suivant','الآية التالية')} ${ic('arrow','flip')}</button>` : `<button class="btn primary" data-act="lFinish">${ic('check')} ${T('Terminer et programmer les révisions','إنهاء وجدولة المراجعة')}</button>`)}
-      </div>
+      </div>${micBtnHtml()}</div></div>
       ${L.a > L.from ? `<div style="margin-top:14px"><button class="btn sm ghost" data-act="lChain">${ic('layers')} ${T('Enchaîner les versets','ربط الآيات')} ${L.from}–${L.a}</button></div>` : ''}
     </div></div>`;
   micWarning(false);
@@ -505,12 +503,11 @@ async function showFlowBlock() {
       <div class="rec-text flow-box" id="fz"></div>
       <div id="fz-rules"></div>
       ${recLegendHtml()}
-      <div style="margin:16px 0 6px">${micBtnHtml()}</div>
       <div class="small muted" id="fz-status"></div>
-      <div class="row wrap" style="justify-content:center;margin-top:12px" id="fz-actions">
+      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="fz-actions">
         <button class="btn" data-act="fzHint">${ic('bulb')} ${T('Mot suivant','الكلمة التالية')}</button>
         <button class="btn" data-act="fzEnd">${ic('eye')} ${T('Terminer et noter','إنهاء وتقييم')}</button>
-      </div>
+      </div>${micBtnHtml()}</div></div>
       <div id="fz-res"></div>
     </div>`;
   micWarning(false);
@@ -568,15 +565,14 @@ async function viewRecite(el, args) {
       <div id="r-rules"></div>
       ${recLegendHtml()}
       <div class="heard" id="r-heard" style="margin-top:12px"></div>
-      <div style="margin:22px 0 10px">${micBtnHtml()}</div>
       <div class="small muted" id="r-status">${T('Appuie sur le micro et commence à réciter. En cas de faute, un son retentit : redis le mot pour corriger, ou continue.','اضغط على الميكروفون وابدأ التلاوة. عند الخطأ يُسمع تنبيه: أعد الكلمة لتصحيحها، أو تابع.')}</div>
       <div id="r-last"></div>
-      <div class="row wrap" style="justify-content:center;margin-top:16px">
+      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts">
         <button class="btn sm" data-act="rListen">${ic('volume')} ${T('Écouter le verset','استمع إلى الآية')}</button>
         <button class="btn sm" data-act="rHint">${ic('bulb')} ${T('Mot suivant','الكلمة التالية')}</button>
         <button class="btn sm" data-act="rRetry">${ic('repeat')} ${T('Recommencer le verset','أعد الآية')}</button>
         <button class="btn sm" data-act="rSkip">${T('Verset suivant','الآية التالية')} ${ic('arrow','flip')}</button>
-      </div>
+      </div>${micBtnHtml()}</div></div>
     </div>
     <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div class="h3">${T('Résultats de la session','نتائج الجلسة')}</div><span class="small muted" id="r-total"></span></div><div id="r-results" class="small muted" style="margin-top:10px">${T('Aucun verset récité pour l\'instant.','لم تُسمَّع أي آية بعد.')}</div></div>
     <div class="card honest"><b>${T('Ce que le micro vérifie — et ce qu\'il ne vérifie pas','ما يتحقق منه الميكروفون وما لا يتحقق منه')}</b><p class="small muted">${T('La reconnaissance vocale repère les <b>mots</b> faux, oubliés, inversés ou sautés. Elle ne peut pas juger la <b>finesse du tajweed</b> (durée des madd, ghunna, qalqala), car elle transcrit le texte sans voyelles. Pour cela, Nour te montre la règle à respecter sur chaque mot et <b>enregistre ta voix</b> : compare « Ma récitation » avec le récitateur. Fais aussi vérifier ta récitation par un enseignant.','التعرف على الصوت يكتشف <b>الكلمات</b> الخاطئة أو المتروكة أو المقدَّمة والمؤخَّرة، لكنه لا يستطيع الحكم على <b>دقائق التجويد</b> (مقادير المدود، والغنة، والقلقلة)، لأنه يكتب النص دون تشكيل. لذلك يعرض «نور» الحكم الواجب في كل كلمة، <b>ويسجّل صوتك</b> لتقارن «تلاوتي» بتلاوة القارئ. واعرض تلاوتك على شيخ متقن.')}</p></div>
