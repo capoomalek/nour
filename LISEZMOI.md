@@ -40,3 +40,10 @@ GitHub Pages sur un dépôt **privé** demande un compte GitHub Pro ; sinon, ren
 - Moteur de règles : traduction JavaScript de `imam.py` (HisnLabs), vérifiée identique à l'original sur 438 récitations simulées.
 - Références phonétiques : `tajweed-ref/{sourate}.json`, générées avec [quran-transcript](https://github.com/obadx/quran-transcript) 0.6.4 (MIT) pour les 6 236 versets (Hafs).
 - Tout reste sur l'appareil : la voix n'est jamais envoyée.
+
+## Mushaf (lecture en pages)
+- « Lire » ouvre le Coran en pages de Mushaf (pagination de Médine, 604 pages). Le bouton liste revient à l'affichage verset par verset.
+- Deux modes : **Tourner les pages** (glisser vers la droite = page suivante, flèches, curseur ; deux pages côte à côte sur grand écran) ou **Défiler** (pages à la suite, chargées au fil de la lecture).
+- **Aa** : couleur de la page (8 thèmes + couleurs personnalisées), cadre, police, taille, interligne, couleurs du tajweed, en-tête, animation.
+- Toucher le numéro d'un verset ouvre ses actions (écouter, répéter, tafsir, favori, mémoriser, réciter, Tajweed IA, copier). L'audio tourne les pages tout seul.
+- Découpage des pages : `info.json` de fawazahmed0/quran-api. Le texte est celui d'Al Quran Cloud (ou de la riwaya choisie, sur la pagination de Hafs).

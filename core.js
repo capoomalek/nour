@@ -48,6 +48,8 @@ const ICONS = {
   download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
   upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
   info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',
   arrow:'<path d="M5 12h14M12 5l7 7-7 7"/>',
   back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
   clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -234,16 +236,17 @@ const player = {
   toggle() { if (!audio.src) return; audio.paused ? audio.play() : audio.pause(); },
   next() { if (PL.single) return; if (PL.idx < PL.end) { PL.idx++; PL.left = S.repeat; this.load(); } else this.stop(true); },
   prev() { if (PL.single) return; if (PL.idx > PL.start) { PL.idx--; PL.left = S.repeat; this.load(); } else { audio.currentTime = 0; } },
-  stop(keepBar) { audio.pause(); if (!keepBar) { $('#player').classList.remove('show'); audio.removeAttribute('src'); PL.surah = null; } $$('.ayah.playing').forEach(e => e.classList.remove('playing')); this.ui(); },
+  stop(keepBar) { audio.pause(); if (!keepBar) { $('#player').classList.remove('show'); audio.removeAttribute('src'); PL.surah = null; } $$('.ayah.playing, .mp-a.playing').forEach(e => e.classList.remove('playing')); this.ui(); },
   ended() {
     if (PL.single) { this.ui(); return; }
     if (S.repeat === 0 || --PL.left > 0) { audio.currentTime = 0; audio.play(); return; }
     this.next();
   },
   highlight() {
-    $$('.ayah.playing').forEach(e => e.classList.remove('playing'));
+    $$('.ayah.playing, .mp-a.playing').forEach(e => e.classList.remove('playing'));
     if (PL.single || PL.surah == null || PL.surahMode) return;
     const el = document.getElementById(`a-${PL.surah}-${PL.idx+1}`);
+    if (typeof muFollow === 'function' && muFollow(PL.surah, PL.idx+1, el)) return;
     if (el) { el.classList.add('playing'); if (S.autoscroll) el.scrollIntoView({ behavior:'smooth', block:'center' }); }
   },
   ui() {

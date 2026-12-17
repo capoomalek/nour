@@ -2,7 +2,7 @@
 #  - index.html : version en ligne / développement (fichiers séparés, avec ?v=… pour forcer la mise à jour)
 #  - Nour.html  : version autonome en un seul fichier (double-clic)
 import hashlib
-FILES = ['data.js','core.js','engine.js','practice.js','tajweed-ai.js','views.js']
+FILES = ['data.js','core.js','engine.js','practice.js','tajweed-ai.js','views.js','mushaf.js']
 rd = lambda f: open(f, encoding='utf-8').read()
 ver = lambda f: hashlib.md5(rd(f).encode()).hexdigest()[:8]
 sh, css = rd('shell.html'), rd('styles.css')

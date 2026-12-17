@@ -2,6 +2,7 @@
 const VIEW = () => $('#view');
 const TITLES = () => ({
   home:[T('Accueil','الرئيسية'), T('Ta progression du jour','تقدّمك اليوم')],
+  mushaf:[T('Mushaf','المصحف'), T('Le Coran page par page','القرآن صفحةً صفحة')],
   read:[T('Lecture','القراءة'), T('Coran avec tajweed coloré','المصحف بأحكام التجويد الملونة')],
   study:[T('Tafsir','التفسير'), T('Étudier le sens, verset par verset et mot par mot','فهم المعاني آيةً آية وكلمةً كلمة')],
   tajweed:[T('Tajweed','التجويد'), T('Cours, quiz et règles','دروس واختبارات وأحكام')],
@@ -76,6 +77,7 @@ function favList() {
 const R = { s:1, data:null, wbw:null, tafsir:null, panel:null, panelTab:'tafsir', study:false, obs:null };
 async function viewRead(el, args, study = false) {
   const s = Math.min(114, Math.max(1, +args[0] || (P.lastRead?.s) || 1)); const focusA = +args[1] || null;
+  if (!study && (S.readView || 'mushaf') === 'mushaf') return viewMushaf(el, [pageOf(s, focusA || 1), focusA ? `${s}:${focusA}` : '']);
   R.s = s; R.study = study; R.panel = null;
   loading(el);
   try {
@@ -125,6 +127,7 @@ function renderReader(el = VIEW()) {
       <select class="select" id="juz-sel"><option value="">${T('Aller au juz…','انتقل إلى جزء…')}</option>${juzSel}</select>
       ${R.study ? `<select class="select" id="tafsir-sel" style="max-width:300px"><optgroup label="${T('Commentaire du verset','تفسير الآية')}">${optGroup('verse')}</optgroup><optgroup label="${T('Mot par mot','كلمة كلمة')}">${optGroup('word')}</optgroup></select>` : ''}
       <div style="flex:1"></div>
+      ${R.study ? '' : `<button class="btn" data-act="muRead" title="${T('Afficher en pages de Mushaf','عرض صفحات المصحف')}">${ic('book')} ${T('Mushaf','المصحف')}</button>`}
       <button class="btn icon" title="${T('Réduire le texte','تصغير الخط')}" data-act="size" data-d="-2">A−</button>
       <button class="btn icon" title="${T('Agrandir le texte','تكبير الخط')}" data-act="size" data-d="2">A+</button>
       <button class="btn primary" data-act="playFrom" data-a="1">${ic('play')} ${T('Écouter la sourate','استمع إلى السورة')}</button>
@@ -743,13 +746,13 @@ function translateShell() {
 function route() {
   closePop(); if (ENG.active) ENG.stop();
   const [, name = 'home', ...args] = (location.hash || '#/home').split('/');
-  const v = VIEW(); v.scrollTop = 0; window.scrollTo(0, 0);
+  const v = VIEW(); v.classList.remove('mu-mode'); $('.mu-sheet-bg')?.remove(); v.scrollTop = 0; window.scrollTo(0, 0);
   const TT = TITLES(); const key = TT[name] ? name : 'home';
   $('#page-title').textContent = TT[key][0]; $('#page-sub').textContent = TT[key][1];
-  $$('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === key));
+  $$('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === (key === 'mushaf' ? 'read' : key)));
   const due = Object.values(P.srs).filter(c => c.due <= today()).length;
   $$('.due-badge').forEach(b => { b.textContent = due; b.style.display = due ? '' : 'none'; });
-  ({ home:viewHome, read:(el,a)=>viewRead(el,a,false), study:(el,a)=>viewRead(el,a,true), tajweed:viewTajweed, hifz:viewHifz, recite:viewRecite, search:viewSearch, tajia:viewTajIA })[key](v, args);
+  ({ home:viewHome, read:(el,a)=>viewRead(el,a,false), study:(el,a)=>viewRead(el,a,true), tajweed:viewTajweed, hifz:viewHifz, recite:viewRecite, search:viewSearch, tajia:viewTajIA, mushaf:viewMushaf })[key](v, args);
 }
 const ACT = {
   go: t => { location.hash = t.dataset.href; },
