@@ -512,3 +512,29 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .lvl{display:inline-block;width:60px;height:6px;border-radius:4px;background:var(--card2);vertical-align:middle;overflow:hidden;margin:0 6px}
 .lvl i{display:block;height:100%;background:var(--accent)}
 .nav-btn .beta{margin-inline-start:auto;font-size:10px;padding:1px 6px;border-radius:10px;background:var(--gold-soft);color:var(--gold);font-weight:700}
+
+/* ============ v12 : module Tajweed IA ============ */
+.tj-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.tj-brand{display:flex;align-items:center;gap:12px}
+.tj-logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,var(--accent-soft),var(--gold-soft));border:1px solid var(--border)}
+.tj-tabs{overflow-x:auto;max-width:100%;scrollbar-width:none}
+.tj-tabs::-webkit-scrollbar{display:none}
+.tj-tabs .tab{white-space:nowrap}
+.tj-mode{display:flex;flex-direction:column;gap:6px}
+.tj-mode-ic{font-size:26px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--card2);flex:none}
+.tj-mode[disabled]{opacity:.55;pointer-events:none}
+.tj-banner{display:flex;align-items:center;gap:16px;cursor:pointer;background:linear-gradient(120deg,color-mix(in srgb,var(--gold) 10%,var(--card)),var(--card) 70%)}
+.tj-add{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tj-add .select{flex:1;min-width:180px}
+.tj-add .input{width:70px}
+.tj-prog{margin-top:14px;border-top:1px solid var(--border);padding-top:8px}
+.tj-modebar{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--border);font-weight:600}
+.tj-pick{margin-bottom:14px}
+.tj-pick .select{max-width:280px}
+@media (max-width:820px){.tj-head{gap:8px}.tj-brand .tiny{display:none}.tj-modebar{font-size:13px;padding:8px 10px}}
+@media (max-width:820px){
+  .tj-stage .dock .acts{justify-content:space-around;overflow:visible}
+  .tj-stage .dock .acts .btn{padding:11px 13px}
+  .tj-stage .dock .acts .lbl{display:none}
+  .tj-stage .dock .acts .btn svg{width:20px;height:20px}
+}

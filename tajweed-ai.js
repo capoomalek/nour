@@ -329,52 +329,134 @@ const TJ_COLOR = r => ({ NormalMaddRule:'n', MonfaselMaddRule:'p', MottaselMaddR
 const tjKey = (s, a) => `${s}:${a}`;
 const tjLang = () => S.lang === 'ar' ? 'ar' : 'fr';
 
+/* Module Tajweed IA : #/tajia (accueil) · #/tajia/train/s/a (verset libre) · #/tajia/surah/s/a (sourate en continu)
+   · #/tajia/review (révision du programme) · #/tajia/about */
 async function viewTajIA(el, args) {
-  const tab = args[0] && isNaN(+args[0]) ? args[0] : 'train';
-  if (tab === 'train' || !isNaN(+args[0])) {
-    const s = +(isNaN(+args[0]) ? args[1] : args[0]) || TJV.s || 1, a = +(isNaN(+args[0]) ? args[2] : args[1]) || 1;
-    return tjTrainer(el, s, a);
-  }
-  if (tab === 'revision') return tjRevision(el);
-  return tjAbout(el);
+  const [mode, s, a] = args;
+  if (mode === 'train' || mode === 'surah') return tjTrainer(el, +s || TJV.s || 1, +a || 1, mode);
+  if (!isNaN(+mode) && mode) return tjTrainer(el, +mode, +s || 1, 'train');
+  if (mode === 'review') return tjStartReview(el);
+  if (mode === 'about') return tjAbout(el);
+  return tjHub(el);
 }
 function tjTabs(cur) {
-  return `<div class="row wrap" style="justify-content:space-between;margin-bottom:14px"><div class="tabs">${[['train',T('Entraînement','التدريب')],['revision',T('Révision tajweed','مراجعة التجويد')],['about',T('Comment ça marche','كيف يعمل')]].map(([k,l]) => `<button class="tab ${cur===k?'on':''}" data-act="go" data-href="#/tajia/${k}">${l}</button>`).join('')}</div><span class="tag">${T('Bêta','تجريبي')}</span></div>`;
+  const tabs = [['home', T('Accueil','الرئيسية'), '#/tajia'], ['train', T('Verset','آية'), `#/tajia/train/${TJV.s || 1}/${TJV.a || 1}`], ['surah', T('Sourate en continu','سورة متصلة'), `#/tajia/surah/${TJV.s || 1}/1`], ['review', T('Révision','المراجعة'), '#/tajia/review'], ['about', T('Aide','مساعدة'), '#/tajia/about']];
+  return `<div class="tj-head"><div class="tj-brand"><span class="tj-logo">🎓</span><div><b>${T('Tajweed IA','التجويد الذكي')}</b><div class="tiny muted">${T('Ta prononciation corrigée sur ton appareil','نطقك يُصحَّح على جهازك')}</div></div><span class="tag">${T('Bêta','تجريبي')}</span></div>
+    <div class="tabs tj-tabs">${tabs.map(([k, l, h]) => `<button class="tab ${cur === k ? 'on' : ''}" data-act="go" data-href="${h}">${l}</button>`).join('')}</div></div>`;
+}
+/* ---------- programme de révision tajweed (répétition espacée simple) ---------- */
+const tjProg = () => (P.tjProg = P.tjProg || {});
+function tjAddRange(s, from, to) {
+  let n = 0; for (let a = from; a <= to; a++) { const k = tjKey(s, a); if (!tjProg()[k]) { tjProg()[k] = { due: today(), int: 0, added: today() }; n++; } }
+  saveP(); return n;
+}
+const tjDueKeys = () => Object.entries(tjProg()).filter(([, v]) => v.due <= today()).sort((x, y) => x[1].due.localeCompare(y[1].due) || x[0].localeCompare(y[0], undefined, { numeric:true })).map(([k]) => k);
+function tjGradeProg(key, clean) {
+  const it = tjProg()[key]; if (!it) return;
+  if (clean) { it.int = it.int ? Math.min(60, Math.round(it.int * 2.2)) : 2; it.due = addDays(today(), it.int); it.streak = (it.streak || 0) + 1; }
+  else { it.int = 0; it.due = today(); it.streak = 0; }
+  it.last = today(); saveP();
+}
+/* les résultats alimentent aussi la carte de maîtrise des règles (onglet Tajweed → Pratique ciblée) */
+const UNIT_RULE = u => u.kind === 'madd' ? ({ NormalMaddRule:'n', MonfaselMaddRule:'p', MottaselMaddRule:'o', MottaselMaddPauseRule:'o', LazemMaddRule:'m', AaredMaddRule:'p', LeenMaddRule:'p' })[u.rule] : ({ qalqalah:'q', ikhfa:'f', iqlab:'i', ghunnah:'g', idgham_ghunnah:'a', idgham:'u' })[u.kind];
+function tjFeedMastery() {
+  P.ruleSkill = P.ruleSkill || {};
+  const notes = tjNotes();
+  TJV.ref.units.forEach(u => {
+    const r = UNIT_RULE(u); if (!r) return;
+    const bad = notes.some(x => x.i === u.word && (x.n.rule === u.rule || x.n.rule === u.kind || (u.kind === 'idgham_ghunnah' && x.n.rule === 'idgham')));
+    const st = P.ruleSkill[r] = P.ruleSkill[r] || { ok:0, total:0 }; st.total++; if (!bad) st.ok++; st.last = today();
+  });
+  saveP();
+}
+async function tjHub(el) {
+  const hist = P.tj || {}, keys = Object.keys(hist), due = tjDueKeys(), prog = Object.keys(tjProg());
+  const avg = keys.length ? Math.round(keys.reduce((x, k) => x + hist[k].score, 0) / keys.length) : null;
+  const ruleCount = {}; keys.forEach(k => hist[k].rules.forEach(r => ruleCount[r] = (ruleCount[r] || 0) + 1));
+  const topRules = Object.entries(ruleCount).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const toWork = keys.filter(k => hist[k].n > 0).sort((a, b) => hist[b].jali - hist[a].jali || hist[b].n - hist[a].n).slice(0, 8);
+  const last = P.tjLast || { s:1, a:1 };
+  const RN = r => r.includes('Madd') ? MADD_NAME(r) : ({ qalqalah:T('Qalqala','القلقلة'), ikhfa:T('Ikhfâ\'','الإخفاء'), iqlab:T('Iqlâb','الإقلاب'), ghunnah:T('Ghunna','الغنة'), idgham:T('Idghâm','الإدغام'), idgham_ghunnah:T('Idghâm avec ghunna','الإدغام بغنة'), shadda:T('Chadda','الشدة'), letter:T('Lettre','الحرف'), vowel:T('Voyelle','الحركة'), dropped:T('Son omis','حذف صوت'), added:T('Son ajouté','زيادة صوت'), word:T('Mot sauté','ترك كلمة'), madd_added:T('Madd en trop','مد زائد') })[r] || r;
+  el.innerHTML = `<div class="view-inner fade">${tjTabs('home')}
+    ${await tjModelBox()}
+    <div class="grid g4">
+      <div class="card stat"><div class="v">${keys.length}</div><div class="l">${T('versets analysés','آية حُلّلت')}</div></div>
+      <div class="card stat"><div class="v" style="color:var(--accent)">${avg == null ? '—' : avg + '%'}</div><div class="l">${T('mots sans remarque (moyenne)','كلمات بلا ملاحظة (متوسط)')}</div></div>
+      <div class="card stat"><div class="v" style="color:#6aa8ff">${due.length}</div><div class="l">${T('à réviser aujourd\'hui','للمراجعة اليوم')}</div></div>
+      <div class="card stat"><div class="v" style="color:var(--gold)">${prog.length}</div><div class="l">${T('versets dans mon programme','آية في برنامجي')}</div></div>
+    </div>
+    <div class="grid g3" style="margin-top:18px">
+      <button class="card hover qa tj-mode" data-act="go" data-href="#/tajia/train/${last.s}/${last.a}"><div class="tj-mode-ic">🎯</div><div class="h3">${T('Verset par verset','آيةً آية')}</div><div class="small muted">${T('Choisis un verset, récite-le, l\'IA corrige chaque mot.','اختر آية واقرأها، ويصحّح الذكاء الاصطناعي كل كلمة.')}</div></button>
+      <button class="card hover qa tj-mode" data-act="go" data-href="#/tajia/surah/${last.s}/1"><div class="tj-mode-ic">📖</div><div class="h3">${T('Sourate en continu','سورة متصلة')}</div><div class="small muted">${T('Enchaîne les versets d\'une sourate : analyse, puis verset suivant automatiquement.','تتابع آيات السورة: تحليل ثم الانتقال تلقائيًا.')}</div></button>
+      <button class="card hover qa tj-mode" data-act="go" data-href="#/tajia/review" ${due.length ? '' : 'disabled'}><div class="tj-mode-ic">🔁</div><div class="h3">${T('Révision tajweed','مراجعة التجويد')}${due.length ? ` · ${due.length}` : ''}</div><div class="small muted">${due.length ? T('Les versets de ton programme qui reviennent aujourd\'hui.','آيات برنامجك المستحقة اليوم.') : T('Rien à réviser aujourd\'hui. Ajoute des versets à ton programme ci-dessous.','لا شيء للمراجعة اليوم. أضف آيات إلى برنامجك أدناه.')}</div></button>
+    </div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="h3">${T('Mon programme tajweed','برنامجي في التجويد')}</div></div>
+        <p class="small muted" style="margin-bottom:12px">${T('Ajoute un passage : chaque verset revient tant qu\'il reste des remarques, puis de plus en plus espacé quand il est récité sans faute.','أضف مقطعًا: تعود كل آية ما دامت فيها ملاحظات، ثم تتباعد مراجعتها حين تُقرأ بلا خطأ.')}</p>
+        <div class="tj-add">
+          <select class="select" id="tja-s">${surahOptions(last.s)}</select>
+          <div class="row"><span class="small muted">${T('du','من')}</span><input class="input" id="tja-from" type="number" min="1" value="1"><span class="small muted">${T('au','إلى')}</span><input class="input" id="tja-to" type="number" min="1" value="7"></div>
+          <button class="btn primary" data-act="tjAdd">${ic('plus')} ${T('Ajouter','أضف')}</button>
+        </div>
+        ${prog.length ? `<div class="tj-prog">${tjProgSummary()}</div>` : ''}
+      </div>
+      <div class="card">
+        <div class="h3" style="margin-bottom:10px">${T('Mes points faibles','نقاط ضعفي')}</div>
+        ${topRules.length ? topRules.map(([r, n]) => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span><i class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:8px;background:var(--tj-${TJ_COLOR(r) || 'd'})"></i>${esc(RN(r))}</span><span class="small muted">${n} ${T('verset(s)','آية')}</span></div>`).join('') + `<button class="btn sm" style="margin-top:12px" data-act="go" data-href="#/tajweed/pratique">${ic('spark')} ${T('Voir ma carte de maîtrise','خريطة إتقاني')}</button>` : `<div class="small muted">${T('Tes règles les plus souvent corrigées apparaîtront ici.','ستظهر هنا الأحكام التي تُصحَّح لك أكثر.')}</div>`}
+      </div>
+    </div>
+    ${toWork.length ? `<div class="section-title"><div class="h3">${T('Versets à perfectionner','آيات تحتاج إلى تحسين')}</div></div><div class="surah-grid">${toWork.map(k => { const v = hist[k]; const [ss, aa] = k.split(':'); return `<button class="surah-item" data-act="go" data-href="#/tajia/train/${ss}/${aa}"><div class="surah-num"><span>${v.score}</span></div><div class="surah-meta"><b>${esc(surahName(+ss))} ${k}</b><span class="tiny muted">${v.n} ${T('remarque(s)','ملاحظة')} · ${v.tries} ${T('essai(s)','محاولة')}</span></div>${tjProg()[k] ? '' : `<span class="btn sm ghost" data-act="tjAddOne" data-k="${k}" title="${T('Ajouter à mon programme','أضف إلى برنامجي')}">${ic('plus')}</span>`}</button>`; }).join('')}</div>` : ''}
+  </div>`;
+  const sync = () => { const S2 = SURAHS[$('#tja-s').value - 1]; if (S2) { $('#tja-to').max = S2.count; $('#tja-from').max = S2.count; $('#tja-to').value = Math.min(S2.count, +$('#tja-from').value + 6); } };
+  $('#tja-s').onchange = sync; sync();
+}
+const MADD_NAME = r => (({ NormalMaddRule:['Madd naturel','المد الطبيعي'], MonfaselMaddRule:['Madd munfasil','المد المنفصل'], MottaselMaddRule:['Madd muttasil','المد المتصل'], MottaselMaddPauseRule:['Madd muttasil','المد المتصل'], LazemMaddRule:['Madd lâzim','المد اللازم'], AaredMaddRule:['Madd \'âridh','المد العارض'], LeenMaddRule:['Madd lîn','مد اللين'] })[r.split(':')[0]] || [r, r])[S.lang === 'ar' ? 1 : 0];
+function tjProgSummary() {
+  const by = {}; Object.entries(tjProg()).forEach(([k, v]) => { const s = +k.split(':')[0]; (by[s] = by[s] || []).push(v); });
+  return Object.entries(by).sort((a, b) => a[0] - b[0]).map(([s, vs]) => { const ok = vs.filter(v => v.int >= 2).length; return `<div class="row" style="justify-content:space-between;padding:6px 0"><span class="small"><b>${esc(surahName(+s))}</b> · ${vs.length} ${T('versets','آية')}</span><span class="row" style="gap:6px"><span class="progress" style="width:90px"><i style="width:${ok / vs.length * 100}%"></i></span><button class="btn sm ghost" data-act="tjRemove" data-s="${s}" title="${T('Retirer','إزالة')}">${ic('x')}</button></span></div>`; }).join('');
+}
+async function tjStartReview(el) {
+  const q = tjDueKeys();
+  if (!q.length) { el.innerHTML = `<div class="view-inner fade">${tjTabs('review')}<div class="card empty"><div class="big">🎉</div><div class="h2">${T('Rien à réviser aujourd\'hui','لا شيء للمراجعة اليوم')}</div><p class="muted" style="margin:8px 0 18px">${T('Ajoute des versets à ton programme depuis l\'accueil du module.','أضف آيات إلى برنامجك من الصفحة الرئيسية للوحدة.')}</p><button class="btn primary" data-act="go" data-href="#/tajia">${T('Accueil Tajweed IA','الرئيسية')}</button></div></div>`; return; }
+  TJV.queue = q; TJV.qDone = 0; TJV.qTotal = q.length;
+  const [s, a] = q[0].split(':').map(Number);
+  return tjTrainer(el, s, a, 'review');
 }
 async function tjModelBox() {
   const ok = await TJ.isCached();
   return ok ? '' : `<div class="card warn" id="tj-model"><b>${T('Modèle d\'IA à télécharger une seule fois (environ 40 Mo)','نموذج الذكاء الاصطناعي يُحمَّل مرة واحدة (نحو ٤٠ ميغابايت)')}</b><p class="small muted">${T('Il reste ensuite sur ton appareil et fonctionne hors ligne. Ta voix n\'est jamais envoyée sur internet.','يبقى بعدها على جهازك ويعمل دون اتصال، ولا يُرسَل صوتك إلى الإنترنت.')}</p><div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="tjLoad">${ic('download')} ${T('Télécharger maintenant','حمّل الآن')}</button><div class="progress" style="flex:1"><i id="tj-prog" style="width:0%"></i></div></div></div>`;
 }
-async function tjTrainer(el, s, a) {
+async function tjTrainer(el, s, a, mode = 'train') {
   loading(el);
   let d, R;
   try { [d, R] = await Promise.all([api.surah(s, undefined, 'hafs'), TJ.refs(s)]); } catch (e) { el.innerHTML = errorBox(e); return; }
   a = Math.max(1, Math.min(a, R.length));
-  Object.assign(TJV, { s, a, d, ref: TJ.toRef(R[a-1]), res: null, heard: null, url: null });
+  Object.assign(TJV, { s, a, d, mode, count: R.length, ref: TJ.toRef(R[a-1]), res: null, heard: null, url: null }); P.tjLast = { s, a }; saveP();
   // affichage : texte tajweed coloré quand le découpage en mots correspond à la référence
   const segW = segsToWords(stripBasmala(parseTajweed(d.ayahs[a-1].raw), s, a));
   TJV.words = segW.length === TJV.ref.words.length ? segW : TJV.ref.words.map(w => [{ t:w, r:null }]);
-  el.innerHTML = `<div class="view-inner fade" style="max-width:980px">${tjTabs('train')}
+  const modeBar = mode === 'review' ? `<div class="tj-modebar"><span>🔁 ${T('Révision tajweed','مراجعة التجويد')}</span><span class="small muted">${TJV.qDone + 1} / ${TJV.qTotal}</span><div class="progress" style="flex:1"><i style="width:${TJV.qDone / TJV.qTotal * 100}%"></i></div></div>`
+    : mode === 'surah' ? `<div class="tj-modebar"><span>📖 ${esc(surahName(s))}</span><span class="small muted">${a} / ${R.length}</span><div class="progress" style="flex:1"><i style="width:${(a - 1) / R.length * 100}%"></i></div><button class="chip ${S.tjAuto !== false ? 'on' : ''}" data-act="tjAuto">${T('Suivant auto','انتقال تلقائي')}</button></div>`
+    : `<div class="row wrap tj-pick"><select class="select" id="tj-s">${surahOptions(s)}</select><span class="small muted">${T('verset','الآية')}</span><input class="input" id="tj-a" type="number" min="1" max="${R.length}" value="${a}" style="width:80px"></div>`;
+  el.innerHTML = `<div class="view-inner fade" style="max-width:980px">${tjTabs(mode)}
     ${await tjModelBox()}
-    <div class="row wrap" style="margin-bottom:14px">
-      <select class="select" id="tj-s" style="max-width:280px">${surahOptions(s)}</select>
-      <span class="small muted">${T('verset','الآية')}</span><input class="input" id="tj-a" type="number" min="1" max="${R.length}" value="${a}" style="width:80px">
-    </div>
+    ${modeBar}
     <div class="card hifz-stage tj-stage">
       <div class="row" style="justify-content:center;margin-bottom:8px"><span class="ayah-ref">${s}:${a}</span><b>${esc(surahName(s))}</b></div>
       <div class="rec-text tj-text" id="tj-text"></div>
       <div id="tj-sum"></div>
       <div class="dock"><div class="dock-rules" id="tj-hint"></div><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts">
-        <button class="btn" data-act="playRef" data-hafs="1" data-ref="${s}:${a}">${ic('volume')} ${T('Récitateur','القارئ')}</button>
-        <button class="btn" data-act="tjMine" id="tj-mine" disabled>${ic('play')} ${T('Ma voix','صوتي')}</button>
-        <button class="btn" data-act="tjNext">${T('Verset suivant','الآية التالية')} ${ic('arrow','flip')}</button>
+        <button class="btn" data-act="playRef" data-hafs="1" data-ref="${s}:${a}" title="${T('Récitateur','القارئ')}">${ic('volume')}<span class="lbl"> ${T('Récitateur','القارئ')}</span></button>
+        <button class="btn" data-act="tjMine" id="tj-mine" disabled title="${T('Ma voix','صوتي')}">${ic('play')}<span class="lbl"> ${T('Ma voix','صوتي')}</span></button>
+        <button class="btn" data-act="tjAddCur" id="tj-addcur" title="${T('Ajouter à ma révision tajweed','أضف إلى مراجعة التجويد')}">${tjProg()[tjKey(s, a)] ? ic('check') + '<span class="lbl"> ' + T('Dans ma révision','في مراجعتي') + '</span>' : ic('plus') + '<span class="lbl"> ' + T('Ajouter','أضف') + '</span>'}</button>
+        <button class="btn" data-act="tjNext" title="${T('Suivant','التالي')}"><span class="lbl">${mode === 'review' ? T('Suivant','التالي') : T('Verset suivant','الآية التالية')} </span>${ic('arrow','flip')}</button>
       </div><button class="mic" id="tj-rec" data-act="tjRec" title="${T('Enregistrer','سجّل')}">${ic('mic')}</button></div></div>
       <div id="tj-list"></div>
     </div>
     <p class="tiny faint" style="margin-top:12px">${T('Récite le verset en entier, d\'une traite (30 s maximum), puis appuie à nouveau pour l\'analyser. L\'IA peut se tromper : c\'est une aide à l\'auto-apprentissage, pas un enseignant.','اقرأ الآية كاملة دفعةً واحدة (٣٠ ثانية كحد أقصى)، ثم اضغط مرة أخرى لتحليلها. قد يخطئ الذكاء الاصطناعي: هو عون على التعلّم الذاتي لا شيخ.')}</p>
   </div>`;
-  $('#tj-s').onchange = e => location.hash = `#/tajia/train/${e.target.value}/1`;
-  $('#tj-a').onchange = e => location.hash = `#/tajia/train/${s}/${Math.max(1, Math.min(R.length, +e.target.value || 1))}`;
+  if ($('#tj-s')) { $('#tj-s').onchange = e => location.hash = `#/tajia/train/${e.target.value}/1`; $('#tj-a').onchange = e => location.hash = `#/tajia/train/${s}/${Math.max(1, Math.min(R.length, +e.target.value || 1))}`; }
   tjDraw(); tjStatus(T('Appuie sur le micro et récite le verset.','اضغط على الميكروفون واقرأ الآية.'));
   requestAnimationFrame(() => fitToScreen($('#tj-text'), 40));
 }
@@ -429,7 +511,9 @@ async function tjAnalyze() {
     const h = await TJ.hear(x, 0);
     TJV.heard = h;
     TJV.res = TJ.listen(TJV.ref, h.heard, { probs: h.probs, times: h.times, langs: ['fr', 'ar', 'en'] });
-    tjSave(); tjDraw(); tjSummary();
+    tjSave(); tjDraw(); tjSummary(); tjFeedMastery();
+    const clean = !tjNotes().length; if (tjProg()[tjKey(TJV.s, TJV.a)]) tjGradeProg(tjKey(TJV.s, TJV.a), clean);
+    if (clean && TJV.mode === 'surah' && S.tjAuto !== false && TJV.a < TJV.count) setTimeout(() => { if ($('#tj-text') && !TJV.busy) tjGoNext(); }, 1800);
     const n = tjNotes().length;
     tjStatus(n ? T(`${n} remarque${n > 1 ? 's' : ''} : touche un mot coloré pour l'explication.`, `${n} ملاحظة: اضغط على كلمة ملوّنة لمعرفة التفصيل.`) : T('Aucune remarque — mâ shâ' + "'" + ' Allâh !','لا ملاحظات — ما شاء الله!'));
     beep(n ? 'err' : 'done'); logActivity();
@@ -464,15 +548,6 @@ function tjWordPop(i, x, y) {
     ${r.madd.length ? `<div class="wp-row"><span class="tiny muted">${T('Allongements entendus','المدود المسموعة')}</span>${r.madd.map(m => `<div>${m.name[l]} : <b>${m.heard} ${T('temps','حركات')}</b></div>`).join('')}</div>` : ''}
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" data-act="wordAudio" data-path="${wordAudioPath(TJV.s, TJV.a, i)}">${ic('volume')} ${T('Écouter le mot','استمع إلى الكلمة')}</button></div>`, x, y, true);
 }
-async function tjRevision(el) {
-  const list = Object.entries(P.tj || {}).filter(([, v]) => v.n > 0).sort((a, b) => b[1].jali - a[1].jali || b[1].n - a[1].n || a[1].date.localeCompare(b[1].date));
-  const good = Object.entries(P.tj || {}).filter(([, v]) => !v.n).length;
-  el.innerHTML = `<div class="view-inner fade" style="max-width:980px">${tjTabs('revision')}
-    <div class="grid g3"><div class="card stat"><div class="v">${Object.keys(P.tj || {}).length}</div><div class="l">${T('versets analysés','آية حُلّلت')}</div></div><div class="card stat"><div class="v" style="color:var(--gold)">${list.length}</div><div class="l">${T('à perfectionner','للتحسين')}</div></div><div class="card stat"><div class="v" style="color:var(--accent)">${good}</div><div class="l">${T('sans remarque','بلا ملاحظات')}</div></div></div>
-    <div class="section-title"><div class="h3">${T('Versets à retravailler (tajweed)','آيات تحتاج إلى تحسين (تجويد)')}</div>${list.length ? `<button class="btn sm primary" data-act="go" data-href="#/tajia/train/${list[0][0].replace(':', '/')}">${ic('mic')} ${T('Commencer','ابدأ')}</button>` : ''}</div>
-    ${list.length ? `<div class="surah-grid">${list.map(([k, v]) => { const [s, a] = k.split(':'); return `<button class="surah-item" data-act="go" data-href="#/tajia/train/${s}/${a}"><div class="surah-num"><span>${v.score}</span></div><div class="surah-meta"><b>${esc(surahName(+s))} ${k}</b><span class="tiny muted">${v.n} ${T('remarque(s)','ملاحظة')} · ${v.tries} ${T('essai(s)','محاولة')} · ${v.date}</span><div class="row wrap" style="gap:4px;margin-top:4px">${v.rules.slice(0, 4).map(r => `<i class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--tj-${TJ_COLOR(r) || 'd'})"></i>`).join('')}</div></div></button>`; }).join('')}</div>` : `<div class="card empty"><div class="big">🎙️</div>${T('Aucun verset à retravailler. Commence par l\'entraînement : chaque verset analysé avec des remarques apparaîtra ici.','لا توجد آيات للتحسين. ابدأ بالتدريب: كل آية حُلّلت وفيها ملاحظات ستظهر هنا.')}<div style="margin-top:14px"><button class="btn primary" data-act="go" data-href="#/tajia/train/1/1">${T('S\'entraîner sur Al-Fâtiha','تدرّب على الفاتحة')}</button></div></div>`}
-  </div>`;
-}
 async function tjAbout(el) {
   el.innerHTML = `<div class="view-inner fade" style="max-width:860px">${tjTabs('about')}
     <div class="card lesson-body">
@@ -483,4 +558,14 @@ async function tjAbout(el) {
       <p class="small muted">${T('C\'est une aide à l\'auto-apprentissage, pas un enseignant : fais valider ta récitation par un professeur.','هو عون على التعلّم الذاتي وليس شيخًا: اعرض تلاوتك على معلّم متقن.')}</p>
       <p class="tiny faint">${T('Modèle','النموذج')} : <a href="https://huggingface.co/HisnLabs/tajweed-v2" target="_blank">HisnLabs Tajweed v2</a> (Apache-2.0) · ${T('phonétiseur','المحوِّل الصوتي')} : <a href="https://github.com/obadx/quran-transcript" target="_blank">quran-transcript</a> (MIT) · ${T('tout fonctionne sur ton appareil','كل شيء يعمل على جهازك')}.</p>
     </div></div>`;
+}
+
+function tjGoNext() {
+  if (TJV.mode === 'review') {
+    TJV.queue.shift(); TJV.qDone++;
+    if (!TJV.queue.length) { location.hash = '#/tajia'; toast(T('Révision tajweed terminée ✓','انتهت مراجعة التجويد ✓')); return; }
+    const [s, a] = TJV.queue[0].split(':').map(Number); return tjTrainer(VIEW(), s, a, 'review');
+  }
+  if (TJV.a >= TJV.count) { toast(T('Fin de la sourate — bârak Allâhu fîk !','انتهت السورة — بارك الله فيك!')); location.hash = '#/tajia'; return; }
+  location.hash = `#/tajia/${TJV.mode === 'surah' ? 'surah' : 'train'}/${TJV.s}/${TJV.a + 1}`;
 }

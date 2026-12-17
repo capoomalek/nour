@@ -55,6 +55,9 @@ async function viewHome(el) {
       ${card('mic', T('Réciter','التسميع'), T('Le micro repère tes fautes mot par mot','الميكروفون يكتشف أخطاءك كلمةً كلمة'), '#/recite')}
       ${card('file', T('Tafsir','التفسير'), T('Le sens des versets et des mots','معاني الآيات والكلمات'), '#/study/' + (lr ? lr.s : 1))}
     </div>
+    <div class="card hover tj-banner" data-act="go" data-href="#/tajia" style="margin-top:18px"><div class="tj-mode-ic">🎓</div><div style="flex:1"><div class="h3">${T('Tajweed IA — ta prononciation corrigée','التجويد الذكي — تصحيح نطقك')} <span class="tag">${T('Bêta','تجريبي')}</span></div><div class="small muted">${T('Récite, et l\'IA vérifie tes madd, ghunna, qalqala, ikhfâ\'… mot par mot.','اقرأ، ويتحقق الذكاء الاصطناعي من المدود والغنة والقلقلة والإخفاء… كلمةً كلمة.')}${Object.values(P.tjProg || {}).filter(v => v.due <= today()).length ? ` · <b style="color:#6aa8ff">${Object.values(P.tjProg || {}).filter(v => v.due <= today()).length} ${T('à réviser','للمراجعة')}</b>` : ''}</div></div>${ic('arrow','flip')}</div>
+    <div style="display:none">
+    </div>
     <div class="grid g2" style="margin-top:18px">
       <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="h3">${T('Activité · 9 dernières semaines','النشاط · آخر ٩ أسابيع')}</div><span class="small muted">${nDays} ${T(nDays > 1 ? 'jours actifs' : 'jour actif','يوم نشاط')}</span></div><div class="heat">${cells.join('')}</div>
         <div class="row" style="margin-top:16px;gap:20px"><div><div class="h3">${LESSONS.filter(l=>P.lessonsDone.includes(l.id)).length}/${LESSONS.length}</div><div class="tiny muted">${T('leçons terminées','دروس مكتملة')}</div></div><div><div class="h3">${P.recite.words ? Math.round(P.recite.ok/P.recite.words*100)+'%' : '—'}</div><div class="tiny muted">${T('justesse en récitation','دقة التلاوة')}</div></div><div><div class="h3">${P.bookmarks.length}</div><div class="tiny muted">${T('favoris','المفضلة')}</div></div></div></div>
@@ -812,7 +815,12 @@ const ACT = {
   closePop: () => closePop(),
   tjRec: () => tjToggleRec(),
   tjMine: () => TJV.url && playMine(TJV.url),
-  tjNext: () => { const R = TJV.ref ? null : null; location.hash = `#/tajia/train/${TJV.s}/${TJV.a + 1}`; },
+  tjNext: () => tjGoNext(),
+  tjAuto: t => { S.tjAuto = S.tjAuto === false; saveS(); t.classList.toggle('on', S.tjAuto !== false); },
+  tjAdd: () => { const s = +$('#tja-s').value, f = +$('#tja-from').value, to = +$('#tja-to').value; const n = tjAddRange(s, Math.min(f, to), Math.max(f, to)); toast(T(`${n} verset(s) ajouté(s) à ta révision tajweed`, `أضيفت ${n} آية إلى مراجعة التجويد`)); route(); },
+  tjAddOne: (t, e) => { e.stopPropagation(); const [s, a] = t.dataset.k.split(':').map(Number); tjAddRange(s, a, a); toast(T('Ajouté à ta révision tajweed','أضيفت إلى مراجعة التجويد')); route(); },
+  tjAddCur: t => { const k = tjKey(TJV.s, TJV.a); if (tjProg()[k]) { delete tjProg()[k]; saveP(); t.innerHTML = ic('plus') + '<span class="lbl"> ' + T('Ajouter','أضف') + '</span>'; toast(T('Retiré de ta révision tajweed','أزيلت من مراجعة التجويد')); } else { tjAddRange(TJV.s, TJV.a, TJV.a); if (TJV.res) tjGradeProg(k, !tjNotes().length); t.innerHTML = ic('check') + '<span class="lbl"> ' + T('Dans ma révision','في مراجعتي') + '</span>'; toast(T('Ajouté à ta révision tajweed','أضيفت إلى مراجعة التجويد')); } },
+  tjRemove: t => { const s = t.dataset.s; if (!confirm(T(`Retirer ${surahName(+s)} de ta révision tajweed ?`, `إزالة ${surahName(+s)} من مراجعة التجويد؟`))) return; Object.keys(tjProg()).forEach(k => { if (k.split(':')[0] === s) delete tjProg()[k]; }); saveP(); route(); },
   tjWord: (t, e) => tjWordPop(+t.dataset.i, e.clientX, e.clientY),
   tjIgnore: t => { P.tjIgnore = P.tjIgnore || {}; P.tjIgnore[`${TJV.s}:${TJV.a}:${t.dataset.i}:${t.dataset.rule}`] = 1; saveP(); closePop(); tjSave(); tjDraw(); tjSummary(); toast(T('Remarque retirée','أزيلت الملاحظة')); },
   tjLoad: async t => { t.disabled = true; try { await TJ.load(p => { const b = $('#tj-prog'); if (b) b.style.width = p * 100 + '%'; }); $('#tj-model')?.remove(); toast(T('Modèle prêt ✓','النموذج جاهز ✓')); } catch (e) { t.disabled = false; toast(T('Téléchargement impossible : ','تعذّر التحميل: ') + (e.message || e)); } },
