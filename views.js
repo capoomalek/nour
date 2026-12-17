@@ -364,11 +364,18 @@ async function viewHifz(el, args) {
         <div class="row wrap"><select class="select" id="h-s" style="flex:1;min-width:180px">${surahOptions(lr)}</select><input class="input" id="h-from" type="number" min="1" value="1" style="width:76px" title="${T('Du verset','من الآية')}"><input class="input" id="h-to" type="number" min="1" value="5" style="width:76px" title="${T('Au verset','إلى الآية')}"></div>
         <div class="row wrap" style="margin-top:12px"><button class="btn primary" data-act="hLearn">${ic('layers')} ${T('Apprendre','احفظ')}</button><button class="btn" data-act="hAdd">${T('Ajouter directement aux révisions','أضف مباشرة إلى المراجعة')}</button></div></div>
     </div>
+    ${weakWordsHtml()}
     <div class="section-title"><div class="h3">${T('Mon programme par sourate','برنامجي حسب السور')}</div></div>
     ${Object.keys(bySurah).length ? `<div class="surah-grid">${Object.entries(bySurah).sort((a,b)=>a[0]-b[0]).map(([s, cs]) => { const m = cs.filter(c => c.int >= 21).length, l = cs.filter(c => c.reps >= 1).length; return `<div class="surah-item"><div class="surah-num"><span>${s}</span></div><div class="surah-meta"><b>${esc(surahName(+s))}</b><div class="progress" style="margin:6px 0 4px"><i style="width:${l/cs.length*100}%"></i></div><span class="tiny muted">${cs.length} ${T('versets','آية')} · ${l} ${T('appris','محفوظة')} · ${m} ${T('maîtrisés','متقنة')}</span></div><button class="btn sm ghost" title="${T('Retirer','إزالة')}" data-act="hRemove" data-s="${s}">${ic('x')}</button></div>`; }).join('')}</div>` : `<div class="card empty"><div class="big">🌱</div>${T('Ton programme est vide. Commence par une petite sourate (ex. Al-Ikhlâs, 112) ou ajoute des versets depuis le lecteur.','برنامجك فارغ. ابدأ بسورة قصيرة (مثل الإخلاص) أو أضف آيات من القارئ.')}</div>`}
   </div>`;
   const syncTo = () => { const s = SURAHS[$('#h-s').value - 1]; if (s) { $('#h-to').max = s.count; $('#h-from').max = s.count; $('#h-to').value = Math.min(s.count, +$('#h-from').value + 4); } };
   $('#h-s').onchange = syncTo; syncTo();
+}
+function weakWordsHtml() {
+  const list = Object.entries(P.weak || {}).map(([k, v]) => ({ k, ...v, score: v.err * 2 - v.ok })).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 24);
+  if (!list.length) return '';
+  return `<div class="section-title"><div class="h3">${T('Mes mots difficiles','كلماتي الصعبة')}</div><span class="small muted">${T('Les mots où tu t\'es trompé le plus souvent. Clique pour t\'entraîner sur le verset.','الكلمات التي أخطأتَ فيها أكثر. اضغط للتدرّب على الآية.')}</span></div>
+    <div class="card"><div class="weak-list">${list.map(x => { const [s, a] = x.k.split(':'); return `<button class="weak" data-act="go" data-href="#/recite/${s}/${a}" title="${x.said ? T('Tu as dit : ','قلتَ: ') + esc(x.said) : ''}"><span class="a">${esc(x.t)}</span><span class="ayah-ref">${s}:${a}</span><span class="n">×${x.err}</span></button>`; }).join('')}</div></div>`;
 }
 async function hifzReview(el) {
   H.queue = Object.entries(P.srs).filter(([, c]) => c.due <= today()).sort((a, b) => a[1].due.localeCompare(b[1].due) || (+a[0].split(':')[0] - +b[0].split(':')[0]) || (+a[0].split(':')[1] - +b[0].split(':')[1])).map(([k]) => k);
@@ -393,6 +400,7 @@ async function showReviewCard(el = VIEW()) {
       ${prev ? `<div class="context">… ${esc(prev.split(' ').slice(-8).join(' '))}</div>` : `<div class="small muted">${T('Début de la sourate','بداية السورة')}</div>`}
       <div class="rec-text" id="hz" style="margin-top:14px"></div>
       <div id="hz-rules"></div>
+      ${recLegendHtml()}
       <div style="margin:18px 0 6px">${micBtnHtml()}</div>
       <p class="small muted" id="hz-help">${T('Appuie sur le micro et récite le verset de mémoire. Tu peux aussi le révéler sans micro.','اضغط على الميكروفون وسمّع الآية من حفظك، أو اكشفها دون ميكروفون.')}</p>
       <div class="row wrap" style="justify-content:center;margin-top:12px" id="hz-actions">
@@ -438,6 +446,7 @@ function renderLearn(el = VIEW()) {
       <div class="row" style="justify-content:center;margin-bottom:6px"><span class="ayah-ref">${L.s}:${L.a}</span></div>
       <div class="rec-text" id="hz"></div>
       <div id="hz-rules"></div>
+      ${recLegendHtml()}
       ${S.showTr && ay.tr && L.level < 3 ? `<div class="translation" dir="auto" style="margin:14px auto 0">${esc(ay.tr)}</div>` : ''}
       <p class="small muted" style="margin-top:14px">${[T('Écoute le verset, puis lis-le à voix haute au micro en suivant le texte.','استمع إلى الآية، ثم اقرأها بصوت مسموع بالميكروفون متابعًا النص.'),T('Récite au micro en complétant les mots masqués.','سمّع بالميكروفون مكمِّلًا الكلمات المخفية.'),T('Récite en t\'aidant seulement de la première lettre de chaque mot.','سمّع مستعينًا بالحرف الأول من كل كلمة فقط.'),T('Récite entièrement de mémoire : les mots apparaissent quand tu les dis.','سمّع من حفظك كاملًا: تظهر الكلمات عند نطقها.')][L.level]}</p>
       <div style="margin:14px 0 4px">${micBtnHtml()}</div>
@@ -495,6 +504,7 @@ async function showFlowBlock() {
       ${prev ? `<div class="context">… ${esc(prev.split(' ').slice(-8).join(' '))}</div>` : `<div class="small muted">${T('Début de la sourate','بداية السورة')}</div>`}
       <div class="rec-text flow-box" id="fz"></div>
       <div id="fz-rules"></div>
+      ${recLegendHtml()}
       <div style="margin:16px 0 6px">${micBtnHtml()}</div>
       <div class="small muted" id="fz-status"></div>
       <div class="row wrap" style="justify-content:center;margin-top:12px" id="fz-actions">
@@ -556,6 +566,7 @@ async function viewRecite(el, args) {
       <div class="row" style="justify-content:center;margin-bottom:10px"><span class="ayah-ref" id="r-ref"></span><b>${esc(surahName(s))}</b></div>
       <div class="rec-text" id="r-text"></div>
       <div id="r-rules"></div>
+      ${recLegendHtml()}
       <div class="heard" id="r-heard" style="margin-top:12px"></div>
       <div style="margin:22px 0 10px">${micBtnHtml()}</div>
       <div class="small muted" id="r-status">${T('Appuie sur le micro et commence à réciter. En cas de faute, un son retentit : redis le mot pour corriger, ou continue.','اضغط على الميكروفون وابدأ التلاوة. عند الخطأ يُسمع تنبيه: أعد الكلمة لتصحيحها، أو تابع.')}</div>
@@ -798,6 +809,10 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight' && audio.src) S.lang === 'ar' ? player.prev() : player.next();
   else if (e.key === 'ArrowLeft' && audio.src) S.lang === 'ar' ? player.next() : player.prev();
   else if (e.key === '/') { e.preventDefault(); location.hash = '#/search'; }
+  else if ((e.key === 'm' || e.key === 'M') && $('#eng-mic')) { e.preventDefault(); ACT.engMic(); }
+  else if (['1','2','3','4'].includes(e.key) && $(`[data-act=hGrade][data-g="${+e.key - 1}"]`)) $(`[data-act=hGrade][data-g="${+e.key - 1}"]`).click();
+  else if (e.key === 'Enter' && $('[data-act=fzCommit]')) $('[data-act=fzCommit]').click();
+  else if ((e.key === 'r' || e.key === 'R') && $('[data-act=hReveal]')) $('[data-act=hReveal]').click();
 });
 window.addEventListener('hashchange', route);
 

@@ -17,7 +17,7 @@ function wordOk(heard, exp, extra = 0) {
   const d = Math.min(lev(heard, exp), lev(skel(heard), skel(exp)));
   return d <= Math.floor(exp.length * (1 - tol() - extra));
 }
-const cloneInfo = arr => arr.map(x => ({ st:x.st, heard:[...x.heard] }));
+const cloneInfo = arr => arr.map(x => ({ st:x.st, heard:[...x.heard], prov:x.prov }));
 
 /* ---------- sons ---------- */
 let actx;
@@ -88,27 +88,42 @@ const ENG = {
     if (w.alt) for (let n = 1; n <= 6 && h + n <= toks.length; n++) if (wordSim(toks.slice(h, h + n).map(x => x.t).join(''), w.alt) >= .7) return n;
     return 0;
   },
+  /* Alignement non bloquant :
+     - une faute est notée et la récitation continue (le mot suivant est reconnu même après une faute)
+     - un mot oublié est noté quand on enchaîne sur la suite
+     - « reprise » : si tu reviens quelques mots en arrière, rien n'est compté comme faute, et si tu redis
+       correctement un mot faux, il passe en « corrigé » (la faute reste visible et enregistrée) */
   align() {
     if (this.completing || !this.words.length) return;
     const toks = this.tokens().slice(this.offset);
-    const info = cloneInfo(this.base); let p = this.basePtr, used = 0; const L = this.words.length;
+    const info = cloneInfo(this.base); let p = this.basePtr, used = 0, replay = -1; const L = this.words.length;
     const adv = () => { while (p < L && !this.words[p].n) p++; };
+    const nextReal = j => { while (j < p && !this.words[j].n) j++; return j; };
     for (let h = 0; h < toks.length && p < L; h++) {
+      const fin = toks[h].final;
+      if (replay >= 0) {
+        const m = this.matchAt(replay, toks, h);
+        if (m) { if (info[replay].st === 2) info[replay].st = 3; replay = nextReal(replay + 1); if (replay >= p) replay = -1; h += m - 1; used = h + 1; continue; }
+        replay = -1;
+      }
       const m = this.matchAt(p, toks, h);
       if (m) { info[p].st = info[p].st === 2 ? 3 : 1; p++; adv(); h += m - 1; used = h + 1; continue; }
       if (p + 1 < L && this.words[p+1].n && wordOk(toks[h].t, this.words[p].n + this.words[p+1].n)) { info[p].st = info[p].st === 2 ? 3 : 1; info[p+1].st = 1; p += 2; adv(); used = h + 1; continue; }
-      if (!toks[h].final) continue;
       let jumped = false;
       for (let k = 1; k <= 2 && p + k < L; k++) {
         const mm = this.matchAt(p + k, toks, h);
-        if (mm) { for (let j = p; j < p + k; j++) if (info[j].st === 0) { info[j].st = 2; info[j].heard.push('∅'); } info[p+k].st = 1; p = p + k + 1; adv(); h += mm - 1; used = h + 1; jumped = true; break; }
+        if (mm) { for (let j = p; j < p + k; j++) if (info[j].st === 0 && this.words[j].n) { info[j].st = 2; info[j].heard.push('∅'); if (!fin) info[j].prov = true; } info[p+k].st = 1; p = p + k + 1; adv(); h += mm - 1; used = h + 1; jumped = true; break; }
       }
       if (jumped) continue;
-      if (info[p].st === 0 || info[p].st === 2) { info[p].st = 2; info[p].heard.push(toks[h].t); }
+      let back = -1;
+      for (let j = p - 1; j >= Math.max(0, p - 8); j--) if (this.words[j].n && this.matchAt(j, toks, h)) { back = j; break; }
+      if (back >= 0) { if (info[back].st === 2) info[back].st = 3; replay = nextReal(back + 1); if (replay >= p) replay = -1; used = h + 1; continue; }
+      if (!fin) continue;
+      if (info[p].st === 0 || info[p].st === 2) { info[p].st = 2; info[p].prov = false; info[p].heard.push(toks[h].t); }
       used = h + 1;
     }
-    this.info = info; this.ptr = p; this.used = used;
-    const errEvents = info.reduce((a, x) => a + x.heard.length, 0), fixes = info.filter(x => x.st === 3).length;
+    this.info = info; this.ptr = p; this.used = used; this.replay = replay;
+    const errEvents = info.reduce((a, x) => a + (x.prov ? 0 : x.heard.length), 0), fixes = info.filter(x => x.st === 3).length;
     if (errEvents > this.errSeen) beep('err'); else if (fixes > this.fixSeen) beep('fix');
     this.errSeen = errEvents; this.fixSeen = fixes;
     this.lastHeard = toks.slice(-10).map(x => x.t).join(' ');
@@ -120,7 +135,8 @@ const ENG = {
     const info = cloneInfo(this.info), words = this.words.map(w => ({ ...w }));
     const res = { ctx:this.ctx, words, info, total: words.filter(w => w.n).length, ok: info.filter((x, i) => x.st === 1 && words[i].n).length, fixed: info.filter(x => x.st === 3).length, err: info.filter(x => x.st === 2).length, hints:this.hints };
     this.offset += this.used;
-    if (!res.err) beep('done');
+    recordWeakWords(res);
+    if (!res.err && !res.fixed) beep('done');
     res.url = await recCut();
     this.onComplete && this.onComplete(res);
   },
@@ -136,13 +152,13 @@ const ENG = {
     rec.onend = () => { if (this.active) { this.base = cloneInfo(this.info); this.basePtr = this.ptr; this.finals = []; this.interim = ''; this.offset = 0; try { rec.start(); } catch {} } };
     this.rec = rec; this.active = true; this.finals = []; this.interim = ''; this.offset = 0; this.base = cloneInfo(this.info); this.basePtr = this.ptr;
     try { rec.start(); } catch { this.active = false; toast(T('Impossible de démarrer le micro','تعذّر تشغيل الميكروفون')); return false; }
-    audio.pause(); recStart(); logActivity();
+    audio.pause(); recStart(); logActivity(); wakeLock(true);
     this.onState && this.onState(); this.render();
     return true;
   },
   stop() {
     this.active = false; try { this.rec && this.rec.stop(); } catch {} this.rec = null;
-    recCut(); recRelease();
+    recCut(); recRelease(); wakeLock(false);
     this.onState && this.onState(); this.render();
   },
   toggle() { this.active ? this.stop() : this.start(); },
@@ -174,7 +190,7 @@ function showWordResult(i, x, y, src = ENG) {
   const rs = rulesOfWord(w); const ctx = src.ctx;
   const wa = w.ay || ctx?.a, widx = w.wi ?? (i + (ctx?.offset || 0)), canWord = ctx && (isHafs() || ctx.hafs);
   OVR.src = src;
-  const status = inf.st === 3 ? `<span style="color:var(--gold)">✔ ${T('Corrigé','صُحِّح')}</span>` : inf.st === 2 ? `<span style="color:var(--danger)">✖ ${T('Faute','خطأ')}</span>` : `<span style="color:var(--accent)">✔ ${T('Correct','صحيح')}</span>`;
+  const status = inf.st === 3 ? `<span style="color:var(--gold)">↺ ${T('Faute corrigée — elle reste comptée dans ton historique','خطأ صُحِّح — يبقى محسوبًا في سجلّك')}</span>` : inf.st === 2 ? `<span style="color:var(--danger)">✖ ${T('Faute','خطأ')}</span>` : `<span style="color:var(--accent)">✔ ${T('Correct','صحيح')}</span>`;
   showPop(`<div class="pt">${status}</div>
     ${inf.heard.length ? `<div class="cmp"><div class="tiny muted">${T('Ce que tu as dit','ما قلتَه')}</div><div class="said">${skipped ? `<span class="small muted" style="font-family:var(--font-ui)">${T('(mot oublié)','(كلمة متروكة)')}</span>` : heard.map(esc).join(' <span class="faint">·</span> ')}</div></div>` : ''}
     <div class="cmp"><div class="tiny muted">${T('Le texte correct','النص الصحيح')}</div><div class="right">${w.segs.map(p => p.r ? `<span class="tj-${p.r}">${esc(p.t)}</span>` : esc(p.t)).join('')}</div></div>
@@ -212,9 +228,29 @@ function overrideWord(i) {
     if (o.total != null) { o.ok = o.info.filter((x, k) => x.st === 1 && o.words[k].n).length; o.err = o.info.filter(x => x.st === 2).length; o.fixed = o.info.filter(x => x.st === 3).length; }
   };
   fix(src);
+  const wk = wordKey(src, i); if (wk && P.weak && P.weak[wk]) { P.weak[wk].err = Math.max(0, P.weak[wk].err - 1); if (!P.weak[wk].err) delete P.weak[wk]; saveP(); }
   if (src === ENG || sameCtx(ENG)) { if (ENG.words[i]?.n === w.n) { ENG.info[i] = { st:1, heard:[] }; if (ENG.base[i]) ENG.base[i] = { st:1, heard:[] }; ENG.errSeen = ENG.info.reduce((a, x) => a + x.heard.length, 0); } }
   OVR.hooks.forEach(h => { try { h(fix, sameCtx); } catch {} });
   closePop();
   if (ENG.active && !ENG.completing) ENG.align(); else ENG.render();
   toast(T('Corrigé — Nour s\'en souviendra pour ce mot','تم التصحيح — سيتذكّر «نور» ذلك لهذه الكلمة'));
 }
+
+/* ---------- écran toujours allumé pendant la récitation ---------- */
+let _wl = null;
+async function wakeLock(on) { try { if (on && 'wakeLock' in navigator && !_wl) { _wl = await navigator.wakeLock.request('screen'); _wl.addEventListener('release', () => _wl = null); } else if (!on && _wl) { await _wl.release(); _wl = null; } } catch {} }
+
+/* ---------- mots difficiles (historique des fautes par mot) ---------- */
+function wordKey(src, i) { const w = src.words[i], c = src.ctx || {}; if (!c.s) return null; return `${c.s}:${w.ay || c.a}:${(w.wi ?? (i + (c.offset || 0))) + 1}`; }
+function recordWeakWords(res) {
+  if (!res.ctx || !res.ctx.s) return;
+  P.weak = P.weak || {};
+  res.words.forEach((w, i) => {
+    if (!w.n) return; const k = wordKey(res, i); if (!k) return; const st = res.info[i].st;
+    if (st === 2 || st === 3) { const e = P.weak[k] = P.weak[k] || { t:w.t, err:0, ok:0 }; e.err++; e.last = today(); e.said = res.info[i].heard.filter(h => h !== '∅').slice(-1)[0] || e.said; }
+    else if (st === 1 && P.weak[k]) { P.weak[k].ok++; if (P.weak[k].ok >= P.weak[k].err * 2 + 1) delete P.weak[k]; }
+  });
+  saveP();
+}
+
+function recLegendHtml() { return `<div class="legend-rec"><span><i style="background:var(--accent)"></i>${T('juste','صحيح')}</span><span><i style="background:var(--danger)"></i>${T('faute','خطأ')}</span><span><i style="background:var(--gold)"></i>${T('faute corrigée','خطأ مُصحَّح')}</span><span>${T('Tu peux revenir quelques mots en arrière : ce n\'est pas compté comme faute.','يمكنك الرجوع بضع كلمات: لا يُحسب ذلك خطأً.')}</span></div>`; }
