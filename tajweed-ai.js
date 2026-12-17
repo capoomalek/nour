@@ -4,8 +4,9 @@
    Références phonétiques : quran-transcript (MIT), précalculées dans tajweed-ref/{sourate}.json
    Tout s'exécute dans le navigateur : la voix ne quitte jamais l'appareil. */
 const TJ = (() => {
-  const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js';
-  const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  // 1.31+ : nécessaire pour ConvInteger avec poids int8 (absent des versions ≤ 1.22)
+  const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js';
+  const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
   const MODEL_URL = 'https://huggingface.co/HisnLabs/tajweed-v2/resolve/main/onnx/model-int8.onnx';
   const MODEL_CACHE = 'nour-models-v1';
   const REF_BASES = ['tajweed-ref/', 'https://capoomalek.github.io/nour/tajweed-ref/'];
@@ -342,7 +343,7 @@ function tjTabs(cur) {
 }
 async function tjModelBox() {
   const ok = await TJ.isCached();
-  return ok ? '' : `<div class="card warn" id="tj-model"><b>${T('Modèle d\'IA à télécharger une seule fois (23 Mo)','نموذج الذكاء الاصطناعي يُحمَّل مرة واحدة (٢٣ ميغابايت)')}</b><p class="small muted">${T('Il reste ensuite sur ton appareil et fonctionne hors ligne. Ta voix n\'est jamais envoyée sur internet.','يبقى بعدها على جهازك ويعمل دون اتصال، ولا يُرسَل صوتك إلى الإنترنت.')}</p><div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="tjLoad">${ic('download')} ${T('Télécharger maintenant','حمّل الآن')}</button><div class="progress" style="flex:1"><i id="tj-prog" style="width:0%"></i></div></div></div>`;
+  return ok ? '' : `<div class="card warn" id="tj-model"><b>${T('Modèle d\'IA à télécharger une seule fois (environ 40 Mo)','نموذج الذكاء الاصطناعي يُحمَّل مرة واحدة (نحو ٤٠ ميغابايت)')}</b><p class="small muted">${T('Il reste ensuite sur ton appareil et fonctionne hors ligne. Ta voix n\'est jamais envoyée sur internet.','يبقى بعدها على جهازك ويعمل دون اتصال، ولا يُرسَل صوتك إلى الإنترنت.')}</p><div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="tjLoad">${ic('download')} ${T('Télécharger maintenant','حمّل الآن')}</button><div class="progress" style="flex:1"><i id="tj-prog" style="width:0%"></i></div></div></div>`;
 }
 async function tjTrainer(el, s, a) {
   loading(el);
