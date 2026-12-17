@@ -662,6 +662,7 @@ function openSettings() {
     <div class="setting-row"><div><b>${T('Mot à mot en français (fichier)','ترجمة الكلمات بالفرنسية (ملف)')}</b><div class="small muted">${T('Importe un JSON : {"1:1": ["Au nom", "d\'Allah", …]}','استورد ملف JSON بالصيغة: {"1:1": ["…", "…"]}')}</div></div><label class="btn sm">${ic('upload')} ${T('Importer','استيراد')}<input type="file" id="st-wbw" accept=".json" hidden></label></div>
     <div class="h3" style="margin:18px 0 4px">${T('Mes données','بياناتي')}</div>
     <div class="setting-row"><div><b>${T('Sauvegarde','النسخ الاحتياطي')}</b><div class="small muted">${T('Tout reste sur cet appareil','كل شيء يبقى على هذا الجهاز')}</div></div><div class="row"><button class="btn sm" data-act="export">${ic('download')} ${T('Exporter','تصدير')}</button><label class="btn sm">${ic('upload')} ${T('Importer','استيراد')}<input type="file" id="st-import" accept=".json" hidden></label></div></div>
+    <div class="setting-row"><div><b>${T('Mise à jour de l\'application','تحديث التطبيق')}</b><div class="small muted">${T('Force le téléchargement de la dernière version (ta progression est conservée)','يفرض تنزيل آخر إصدار (يُحفظ تقدّمك)')}</div></div><button class="btn sm" data-act="forceUpdate">${ic('download')} ${T('Mettre à jour','تحديث')}</button></div>
     <div class="setting-row"><div><b>${T('Réinitialiser','إعادة الضبط')}</b></div><button class="btn sm danger" data-act="reset">${T('Effacer ma progression','مسح تقدّمي')}</button></div>
     <p class="tiny faint" style="margin-top:14px">${T('Sources','المصادر')} : <a href="https://alquran.cloud" target="_blank">Al Quran Cloud</a> · <a href="https://quran.com" target="_blank">Quran.com</a> · <a href="https://github.com/spa5k/tafsir_api" target="_blank">Tafsir API</a></p>`,
   bg => {
@@ -775,6 +776,7 @@ const ACT = {
   fzGrade: t => { FLOW.grades[+t.dataset.a] = +t.dataset.g; $$(`[data-act=fzGrade][data-a="${t.dataset.a}"]`).forEach(x => x.classList.toggle('on', x === t)); },
   fzCommit: () => { const b = FLOW.blocks[FLOW.bi]; for (let a = b.from; a <= b.to; a++) { const k = `${b.s}:${a}`; if (P.srs[k]) gradeCard(k, FLOW.grades[a] ?? 2); } FLOW.done += b.to - b.from + 1; FLOW.bi++; showFlowBlock(); },
   closePop: () => closePop(),
+  forceUpdate: async () => { toast(T('Mise à jour…','جارٍ التحديث…')); try { const r = await navigator.serviceWorker?.getRegistration(); if (r) { r.active?.postMessage('clear'); await r.update(); } if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('nour-v')).map(k => caches.delete(k))); } } catch {} setTimeout(() => location.reload(), 600); },
   install: async () => { const p = window._installPrompt; if (!p) { toast(T('Sur iPhone : bouton Partager puis « Sur l\'écran d\'accueil »','على iPhone: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»')); return; } p.prompt(); await p.userChoice; window._installPrompt = null; $$('.install-btn').forEach(b => b.hidden = true); },
   rBlind: t => { REC.blind = !REC.blind; t.classList.toggle('on', REC.blind); drawRec(); },
   rAuto: t => { REC.auto = !REC.auto; t.classList.toggle('on', REC.auto); },
@@ -820,7 +822,13 @@ async function init() {
   $('#pl-rep').onchange = e => { S.repeat = +e.target.value; PL.left = S.repeat; saveS(); player.ui(); };
   $('#pl-speed').onchange = e => { S.speed = +e.target.value; audio.playbackRate = S.speed; saveS(); };
   $('#pl-rec').onchange = e => { setReciter(e.target.value); if (PL.surah && !PL.single) player.playSurah(PL.surah, PL.surahMode ? 1 : PL.idx+1); };
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.register('sw.js').then(reg => { reg.update().catch(() => {}); setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000); }).catch(() => {});
+    /* nouvelle version installée → rechargement automatique (une seule fois) */
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded && !ENG.active) { reloaded = true; location.reload(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
+  }
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installPrompt = e; $$('.install-btn').forEach(b => b.hidden = false); });
   try { SURAHS = await api.surahList(); } catch (e) { VIEW().innerHTML = errorBox(e); $('#page-title').textContent = 'Nour'; return; }
   route();
