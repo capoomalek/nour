@@ -383,7 +383,7 @@ async function hifzReview(el) {
   showReviewCard(el);
 }
 function suggestGrade(res) { if (!res) return null; if (!res.err && !res.fixed && !res.hints) return 3; if (!res.err && res.hints <= 1) return 2; if (res.err <= Math.max(1, Math.round(res.total * 0.15))) return 1; return 0; }
-function drawReviewWords() { const z = $('#hz'); if (!z) return; z.innerHTML = engWordsHtml(H.revealed ? 'none' : (H.hintMode ? 'hint' : 'blind'), H.revealed) + endMark(+H.cur.split(':')[1]); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
+function drawReviewWords() { const z = $('#hz'); if (!z) return; setWordsHtml(z, engWordsHtml(H.revealed ? 'none' : (H.hintMode ? 'hint' : 'blind'), H.revealed) + endMark(+H.cur.split(':')[1])); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
 async function showReviewCard(el = VIEW()) {
   if (!H.queue.length) { if (ENG.active) ENG.stop(); el.innerHTML = `<div class="view-inner fade"><div class="card empty"><div class="big">🎉</div><div class="h2">${T('Révision terminée !','انتهت المراجعة!')}</div><p class="muted" style="margin:8px 0 18px">${H.total} ${T('verset(s) révisé(s). Qu\'Allah t\'en facilite la mémorisation.','آية روجعت. يسّر الله لك الحفظ.')}</p><button class="btn primary" data-act="go" data-href="#/hifz">${T('Retour','رجوع')}</button></div></div>`; return; }
   const k = H.queue[0]; const [s, a] = k.split(':').map(Number); H.cur = k; H.revealed = false; H.hintMode = false; H.res = null;
@@ -431,7 +431,7 @@ async function hifzLearn(el, s, from, to) {
   renderLearn(el);
 }
 function learnHide() { const L = H.learn; if (L.revealed || L.level === 0) return 'none'; if (L.level === 2) return 'hint'; if (L.level === 3) return 'blind'; const set = new Set(); ENG.words.forEach((w, i) => { if (((i * 31 + L.a * 7) % 5) < 2 || i === ENG.words.length - 1) set.add(i); }); return set; }
-function drawLearnWords() { const z = $('#hz'); if (!z) return; z.innerHTML = engWordsHtml(learnHide(), H.learn.revealed) + endMark(H.learn.a); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
+function drawLearnWords() { const z = $('#hz'); if (!z) return; setWordsHtml(z, engWordsHtml(learnHide(), H.learn.revealed) + endMark(H.learn.a)); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
 function renderLearn(el = VIEW()) {
   const L = H.learn, ay = L.d.ayahs[L.a-1];
   const levels = [T('Lecture','القراءة'), T('Partiel','إخفاء جزئي'), T('Premières lettres','الحروف الأولى'), T('De mémoire','من الحفظ')];
@@ -501,7 +501,7 @@ function fitToScreen(el, max = 34, min = 14) {
 let _fitTimer; window.addEventListener('resize', () => { clearTimeout(_fitTimer); _fitTimer = setTimeout(() => ['#fz', '#hz', '#r-text'].forEach(id => { const e = document.querySelector(id); if (e) fitToScreen(e); }), 200); });
 function drawFlow() {
   const z = $('#fz'); if (!z) return;
-  z.innerHTML = engWordsHtml(FLOW.show || FLOW.res ? 'none' : 'blind', !!FLOW.res);
+  setWordsHtml(z, engWordsHtml(FLOW.show || FLOW.res ? 'none' : 'blind', !!FLOW.res));
   const nr = $('#fz-rules'); if (nr) nr.innerHTML = nextRulesHtml();
   const nx = z.querySelector('.rw.next'); if (nx) { const zr = z.getBoundingClientRect(), r = nx.getBoundingClientRect(); if (r.top < zr.top || r.bottom > zr.bottom) z.scrollTop += r.top - zr.top - zr.height / 3; }
   const st = $('#fz-status'); if (st) st.textContent = ENG.active ? T('J\'écoute… récite tout le passage sans t\'arrêter.','أستمع… سمّع المقطع كله دون توقف.') : T('Appuie sur le micro pour commencer.','اضغط على الميكروفون للبدء.');
@@ -603,7 +603,7 @@ async function viewRecite(el, args) {
 }
 function drawRec() {
   const t = $('#r-text'); if (!t) return;
-  t.innerHTML = engWordsHtml(REC.blind ? 'blind' : 'none') + endMark(REC.a);
+  setWordsHtml(t, engWordsHtml(REC.blind ? 'blind' : 'none') + endMark(REC.a));
   $('#r-rules').innerHTML = nextRulesHtml();
   $('#r-heard').textContent = ENG.active ? (ENG.lastHeard || '') : '';
   $('#r-status').textContent = ENG.active ? T('J\'écoute… récite à ton rythme.','أستمع… اقرأ على مهل.') : T('Micro en pause. Appuie pour reprendre.','الميكروفون متوقف. اضغط للمتابعة.');
@@ -726,7 +726,7 @@ function translateShell() {
 function route() {
   closePop(); if (ENG.active) ENG.stop();
   const [, name = 'home', ...args] = (location.hash || '#/home').split('/');
-  const v = VIEW(); v.scrollTop = 0;
+  const v = VIEW(); v.scrollTop = 0; window.scrollTo(0, 0);
   const TT = TITLES(); const key = TT[name] ? name : 'home';
   $('#page-title').textContent = TT[key][0]; $('#page-sub').textContent = TT[key][1];
   $$('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === key));

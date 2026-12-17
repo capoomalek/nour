@@ -278,3 +278,15 @@ function recLegendHtml() { return `<div class="legend-rec"><span><i style="backg
 function micErrorText(code) {
   return ({ 'audio-capture': T('Micro introuvable ou utilisé par une autre application. Ferme les autres applis qui utilisent le micro.','الميكروفون غير متاح أو يستخدمه تطبيق آخر.'), 'not-allowed': T('Accès au micro refusé : autorise-le dans les réglages du navigateur.','تم رفض الوصول إلى الميكروفون: اسمح به من إعدادات المتصفح.'), 'service-not-allowed': T('La reconnaissance vocale est bloquée par le navigateur.','التعرف على الصوت محظور في المتصفح.'), 'language-not-supported': T('L\'arabe n\'est pas pris en charge par la reconnaissance vocale de cet appareil.','العربية غير مدعومة في التعرف على الصوت على هذا الجهاز.'), 'network': T('Pas de connexion au service de reconnaissance vocale.','لا اتصال بخدمة التعرف على الصوت.') })[code] || (T('Erreur micro : ','خطأ في الميكروفون: ') + code);
 }
+
+/* Met à jour les mots sans tout redessiner : seules les classes qui changent sont modifiées,
+   donc seul le mot qui vient d'être reconnu s'anime (plus de clignotement de tout le texte). */
+function setWordsHtml(el, html) {
+  if (!el) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  const a = el.children, b = tmp.children;
+  let same = a.length === b.length && a.length > 0;
+  if (same) for (let i = 0; i < a.length; i++) if (a[i].tagName !== b[i].tagName || a[i].dataset.wi !== b[i].dataset.wi || a[i].textContent !== b[i].textContent) { same = false; break; }
+  if (!same) { el.innerHTML = html; el.classList.add('no-anim'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('no-anim'))); return; }
+  for (let i = 0; i < a.length; i++) if (a[i].className !== b[i].className) a[i].className = b[i].className;
+}

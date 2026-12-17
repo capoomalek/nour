@@ -471,3 +471,15 @@ details summary{list-style:none}
   .dock-rules .rule-chip{flex:none}
   .dock-rules .tiny{display:none}
 }
+
+/* ============ v9 : pas de clignotement, plein écran mobile fiable ============ */
+.rec-text.no-anim .rw{animation:none!important}
+.rec-text .rw.hid.next::after{animation:none;background:color-mix(in srgb,var(--gold) 26%,transparent)}
+.rec-text .rw.ok{animation:fadeOnly .25s ease-out}
+.rec-text .rw.err{animation:shake .35s}
+/* l'application occupe exactement l'écran visible (barre d'adresse comprise) : rien ne passe sous l'en-tête */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.app{position:fixed;inset:0;height:auto}
+.main{height:100%;min-height:0}
+.sidebar{height:100%}
+.topbar{flex:none}

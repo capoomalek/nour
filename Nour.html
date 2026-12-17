@@ -488,6 +488,18 @@ details summary{list-style:none}
   .dock-rules .rule-chip{flex:none}
   .dock-rules .tiny{display:none}
 }
+
+/* ============ v9 : pas de clignotement, plein écran mobile fiable ============ */
+.rec-text.no-anim .rw{animation:none!important}
+.rec-text .rw.hid.next::after{animation:none;background:color-mix(in srgb,var(--gold) 26%,transparent)}
+.rec-text .rw.ok{animation:fadeOnly .25s ease-out}
+.rec-text .rw.err{animation:shake .35s}
+/* l'application occupe exactement l'écran visible (barre d'adresse comprise) : rien ne passe sous l'en-tête */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.app{position:fixed;inset:0;height:auto}
+.main{height:100%;min-height:0}
+.sidebar{height:100%}
+.topbar{flex:none}
 </style>
 </head>
 <body>
@@ -1378,6 +1390,18 @@ function micErrorText(code) {
   return ({ 'audio-capture': T('Micro introuvable ou utilisé par une autre application. Ferme les autres applis qui utilisent le micro.','الميكروفون غير متاح أو يستخدمه تطبيق آخر.'), 'not-allowed': T('Accès au micro refusé : autorise-le dans les réglages du navigateur.','تم رفض الوصول إلى الميكروفون: اسمح به من إعدادات المتصفح.'), 'service-not-allowed': T('La reconnaissance vocale est bloquée par le navigateur.','التعرف على الصوت محظور في المتصفح.'), 'language-not-supported': T('L\'arabe n\'est pas pris en charge par la reconnaissance vocale de cet appareil.','العربية غير مدعومة في التعرف على الصوت على هذا الجهاز.'), 'network': T('Pas de connexion au service de reconnaissance vocale.','لا اتصال بخدمة التعرف على الصوت.') })[code] || (T('Erreur micro : ','خطأ في الميكروفون: ') + code);
 }
 
+/* Met à jour les mots sans tout redessiner : seules les classes qui changent sont modifiées,
+   donc seul le mot qui vient d'être reconnu s'anime (plus de clignotement de tout le texte). */
+function setWordsHtml(el, html) {
+  if (!el) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  const a = el.children, b = tmp.children;
+  let same = a.length === b.length && a.length > 0;
+  if (same) for (let i = 0; i < a.length; i++) if (a[i].tagName !== b[i].tagName || a[i].dataset.wi !== b[i].dataset.wi || a[i].textContent !== b[i].textContent) { same = false; break; }
+  if (!same) { el.innerHTML = html; el.classList.add('no-anim'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('no-anim'))); return; }
+  for (let i = 0; i < a.length; i++) if (a[i].className !== b[i].className) a[i].className = b[i].className;
+}
+
 /* ============ NOUR — atelier pratique du tajweed ============ */
 const LESSON_RULES = { bases:[], makharij:[], nun:['f','i','a','u'], mim:['c','w'], ghunna:['g','q'], madd:['n','p','o','m'], lam:['l','h'], tafkhim:[], idgham2:['d','b'], waqf:[] };
 const MADD_RULES = ['n','p','o','m'];
@@ -1501,7 +1525,7 @@ function startPractice(k, mode) {
   micWarning(false);
   const words = ex.words.slice(from, to + 1).map(w => ({ t:w.map(p => p.t).join(''), segs:w }));
   ENG.revealIdx = new Set();
-  ENG.setWords(words, { ctx:{ s:ex.s, a:ex.a, offset:from, hafs:true }, first: ex.a === 1 && from === 0, onRender: () => { const z = $('#pr-text'); if (!z) return; z.innerHTML = engWordsHtml('none'); $('#pr-rules').innerHTML = nextRulesHtml(); }, onComplete: res => practiceDone(res, ex, rs) });
+  ENG.setWords(words, { ctx:{ s:ex.s, a:ex.a, offset:from, hafs:true }, first: ex.a === 1 && from === 0, onRender: () => { const z = $('#pr-text'); if (!z) return; setWordsHtml(z, engWordsHtml('none')); $('#pr-rules').innerHTML = nextRulesHtml(); }, onComplete: res => practiceDone(res, ex, rs) });
   stage.scrollIntoView({ behavior:'smooth', block:'nearest' });
 }
 async function practiceDone(res, ex, rs) {
@@ -1946,7 +1970,7 @@ async function hifzReview(el) {
   showReviewCard(el);
 }
 function suggestGrade(res) { if (!res) return null; if (!res.err && !res.fixed && !res.hints) return 3; if (!res.err && res.hints <= 1) return 2; if (res.err <= Math.max(1, Math.round(res.total * 0.15))) return 1; return 0; }
-function drawReviewWords() { const z = $('#hz'); if (!z) return; z.innerHTML = engWordsHtml(H.revealed ? 'none' : (H.hintMode ? 'hint' : 'blind'), H.revealed) + endMark(+H.cur.split(':')[1]); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
+function drawReviewWords() { const z = $('#hz'); if (!z) return; setWordsHtml(z, engWordsHtml(H.revealed ? 'none' : (H.hintMode ? 'hint' : 'blind'), H.revealed) + endMark(+H.cur.split(':')[1])); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
 async function showReviewCard(el = VIEW()) {
   if (!H.queue.length) { if (ENG.active) ENG.stop(); el.innerHTML = `<div class="view-inner fade"><div class="card empty"><div class="big">🎉</div><div class="h2">${T('Révision terminée !','انتهت المراجعة!')}</div><p class="muted" style="margin:8px 0 18px">${H.total} ${T('verset(s) révisé(s). Qu\'Allah t\'en facilite la mémorisation.','آية روجعت. يسّر الله لك الحفظ.')}</p><button class="btn primary" data-act="go" data-href="#/hifz">${T('Retour','رجوع')}</button></div></div>`; return; }
   const k = H.queue[0]; const [s, a] = k.split(':').map(Number); H.cur = k; H.revealed = false; H.hintMode = false; H.res = null;
@@ -1994,7 +2018,7 @@ async function hifzLearn(el, s, from, to) {
   renderLearn(el);
 }
 function learnHide() { const L = H.learn; if (L.revealed || L.level === 0) return 'none'; if (L.level === 2) return 'hint'; if (L.level === 3) return 'blind'; const set = new Set(); ENG.words.forEach((w, i) => { if (((i * 31 + L.a * 7) % 5) < 2 || i === ENG.words.length - 1) set.add(i); }); return set; }
-function drawLearnWords() { const z = $('#hz'); if (!z) return; z.innerHTML = engWordsHtml(learnHide(), H.learn.revealed) + endMark(H.learn.a); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
+function drawLearnWords() { const z = $('#hz'); if (!z) return; setWordsHtml(z, engWordsHtml(learnHide(), H.learn.revealed) + endMark(H.learn.a)); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
 function renderLearn(el = VIEW()) {
   const L = H.learn, ay = L.d.ayahs[L.a-1];
   const levels = [T('Lecture','القراءة'), T('Partiel','إخفاء جزئي'), T('Premières lettres','الحروف الأولى'), T('De mémoire','من الحفظ')];
@@ -2064,7 +2088,7 @@ function fitToScreen(el, max = 34, min = 14) {
 let _fitTimer; window.addEventListener('resize', () => { clearTimeout(_fitTimer); _fitTimer = setTimeout(() => ['#fz', '#hz', '#r-text'].forEach(id => { const e = document.querySelector(id); if (e) fitToScreen(e); }), 200); });
 function drawFlow() {
   const z = $('#fz'); if (!z) return;
-  z.innerHTML = engWordsHtml(FLOW.show || FLOW.res ? 'none' : 'blind', !!FLOW.res);
+  setWordsHtml(z, engWordsHtml(FLOW.show || FLOW.res ? 'none' : 'blind', !!FLOW.res));
   const nr = $('#fz-rules'); if (nr) nr.innerHTML = nextRulesHtml();
   const nx = z.querySelector('.rw.next'); if (nx) { const zr = z.getBoundingClientRect(), r = nx.getBoundingClientRect(); if (r.top < zr.top || r.bottom > zr.bottom) z.scrollTop += r.top - zr.top - zr.height / 3; }
   const st = $('#fz-status'); if (st) st.textContent = ENG.active ? T('J\'écoute… récite tout le passage sans t\'arrêter.','أستمع… سمّع المقطع كله دون توقف.') : T('Appuie sur le micro pour commencer.','اضغط على الميكروفون للبدء.');
@@ -2166,7 +2190,7 @@ async function viewRecite(el, args) {
 }
 function drawRec() {
   const t = $('#r-text'); if (!t) return;
-  t.innerHTML = engWordsHtml(REC.blind ? 'blind' : 'none') + endMark(REC.a);
+  setWordsHtml(t, engWordsHtml(REC.blind ? 'blind' : 'none') + endMark(REC.a));
   $('#r-rules').innerHTML = nextRulesHtml();
   $('#r-heard').textContent = ENG.active ? (ENG.lastHeard || '') : '';
   $('#r-status').textContent = ENG.active ? T('J\'écoute… récite à ton rythme.','أستمع… اقرأ على مهل.') : T('Micro en pause. Appuie pour reprendre.','الميكروفون متوقف. اضغط للمتابعة.');
@@ -2289,7 +2313,7 @@ function translateShell() {
 function route() {
   closePop(); if (ENG.active) ENG.stop();
   const [, name = 'home', ...args] = (location.hash || '#/home').split('/');
-  const v = VIEW(); v.scrollTop = 0;
+  const v = VIEW(); v.scrollTop = 0; window.scrollTo(0, 0);
   const TT = TITLES(); const key = TT[name] ? name : 'home';
   $('#page-title').textContent = TT[key][0]; $('#page-sub').textContent = TT[key][1];
   $$('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === key));

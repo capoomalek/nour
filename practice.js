@@ -121,7 +121,7 @@ function startPractice(k, mode) {
   micWarning(false);
   const words = ex.words.slice(from, to + 1).map(w => ({ t:w.map(p => p.t).join(''), segs:w }));
   ENG.revealIdx = new Set();
-  ENG.setWords(words, { ctx:{ s:ex.s, a:ex.a, offset:from, hafs:true }, first: ex.a === 1 && from === 0, onRender: () => { const z = $('#pr-text'); if (!z) return; z.innerHTML = engWordsHtml('none'); $('#pr-rules').innerHTML = nextRulesHtml(); }, onComplete: res => practiceDone(res, ex, rs) });
+  ENG.setWords(words, { ctx:{ s:ex.s, a:ex.a, offset:from, hafs:true }, first: ex.a === 1 && from === 0, onRender: () => { const z = $('#pr-text'); if (!z) return; setWordsHtml(z, engWordsHtml('none')); $('#pr-rules').innerHTML = nextRulesHtml(); }, onComplete: res => practiceDone(res, ex, rs) });
   stage.scrollIntoView({ behavior:'smooth', block:'nearest' });
 }
 async function practiceDone(res, ex, rs) {
