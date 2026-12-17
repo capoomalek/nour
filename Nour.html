@@ -7,6 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600&family=Scheherazade+New:wght@400;700&family=Outfit:wght@300;400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#08100e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nour">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2334d3a0'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%2306110d' font-family='serif'%3E%D9%86%3C/text%3E%3C/svg%3E">
 <style>/* ============ NOUR — styles ============ */
 :root{
@@ -420,6 +427,13 @@ details summary{list-style:none}
 .weak .a{font-family:var(--font-quran);font-size:22px}
 .weak .n{font-size:11px;color:var(--danger);font-weight:700}
 .rec-text .rw.hid.next{box-shadow:none}
+
+/* ============ v6 : fiches (popovers) qui défilent, feuille du bas sur mobile ============ */
+.popover{max-height:calc(100vh - 20px);overflow-y:auto;overscroll-behavior:contain;padding-top:28px}
+.popover .pop-x{position:sticky;top:-18px;float:right;margin:-18px -8px 0 0;width:28px;height:28px;border-radius:50%;background:var(--card2);color:var(--muted);font-size:18px;line-height:1;z-index:2}
+[dir="rtl"] .popover .pop-x{float:left;margin:-18px 0 0 -8px}
+.popover .pop-x:hover{color:var(--text)}
+.popover.sheet{left:8px;right:8px;top:auto;bottom:calc(70px + env(safe-area-inset-bottom));max-width:none;min-width:0;max-height:62vh;border-radius:20px}
 </style>
 </head>
 <body>
@@ -435,6 +449,7 @@ details summary{list-style:none}
     <button class="nav-btn" data-nav="hifz" data-act="go" data-href="#/hifz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg><span data-i18n="Mémorisation|الحفظ">Mémorisation</span><span class="badge due-badge" style="display:none"></span></button>
     <button class="nav-btn" data-nav="recite" data-act="go" data-href="#/recite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10a7 7 0 0 1-14 0"/><path d="M12 19v3"/></svg><span data-i18n="Réciter au micro|التسميع بالصوت">Réciter au micro</span></button>
     <button class="nav-btn" data-nav="search" data-act="go" data-href="#/search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span data-i18n="Recherche|البحث">Recherche</span> <span class="kbd" style="margin-left:auto">/</span></button>
+    <button class="btn install-btn" data-act="install" hidden style="margin:10px 4px 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span data-i18n="Installer l'application|تثبيت التطبيق">Installer l'application</span></button>
     <div class="sidebar-foot"><button class="btn icon" id="theme-btn" data-act="theme" title="Thème"></button><button class="btn" data-act="settings" style="flex:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-i18n="Réglages|الإعدادات">Réglages</span></button></div>
   </aside>
   <main class="main">
@@ -990,13 +1005,32 @@ function showRulePop(r, x, y) {
 function showPop(html, x, y, wide) {
   closePop();
   popEl = document.createElement('div'); popEl.className = 'popover' + (wide ? ' wide' : '');
-  popEl.innerHTML = html;
+  popEl.innerHTML = `<button class="pop-x" data-act="closePop" aria-label="Fermer">×</button><div class="pop-body">${html}</div>`;
+  popEl._x = x; popEl._y = y;
   document.body.appendChild(popEl);
-  const w = popEl.offsetWidth, hgt = popEl.offsetHeight;
-  popEl.style.left = Math.max(10, Math.min(window.innerWidth - w - 10, x - w/2)) + 'px';
-  popEl.style.top = Math.max(10, y + 18 + hgt > window.innerHeight ? y - hgt - 14 : y + 18) + 'px';
+  positionPop();
 }
-document.addEventListener('scroll', closePop, true);
+/* place la fiche dans l'écran ; elle défile à l'intérieur si son contenu est long */
+function positionPop() {
+  if (!popEl) return;
+  if (window.innerWidth <= 820) { popEl.classList.add('sheet'); popEl.style.left = popEl.style.top = ''; return; }
+  const x = popEl._x, y = popEl._y, vh = window.innerHeight, margin = 10;
+  popEl.style.maxHeight = ''; popEl.style.top = '0px'; popEl.style.left = '0px';
+  const w = popEl.offsetWidth, hgt = popEl.offsetHeight;
+  const below = vh - y - 18 - margin, above = y - 14 - margin;
+  let top;
+  if (hgt <= below) top = y + 18;
+  else if (hgt <= above) top = y - 14 - hgt;
+  else if (below >= above) { top = y + 18; popEl.style.maxHeight = below + 'px'; }
+  else { popEl.style.maxHeight = above + 'px'; top = y - 14 - popEl.offsetHeight; }
+  popEl.style.left = Math.max(margin, Math.min(window.innerWidth - w - margin, x - w / 2)) + 'px';
+  popEl.style.top = Math.max(margin, top) + 'px';
+}
+function setPopContent(html) { if (!popEl) return; popEl.querySelector('.pop-body').innerHTML = html; positionPop(); }
+/* un défilement à l'intérieur de la fiche ne la ferme pas ; défiler la page, si */
+document.addEventListener('scroll', e => { if (popEl && (popEl === e.target || popEl.contains(e.target))) return; closePop(); }, true);
+window.addEventListener('resize', () => positionPop());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
 function loading(el) { el.innerHTML = '<div class="spinner"></div>'; }
 function errorBox(e) { return `<div class="empty"><div class="big">📡</div><div class="h3">${T('Impossible de charger les données','تعذّر تحميل البيانات')}</div><p class="small" style="margin-top:6px">${T('Vérifie ta connexion internet. Les sourates déjà ouvertes restent disponibles hors ligne.','تحقق من اتصالك بالإنترنت. السور التي فتحتها سابقًا متاحة دون اتصال.')}</p><p class="tiny faint" style="margin-top:8px" dir="ltr">${esc(e?.message||e)}</p><button class="btn" style="margin-top:14px" data-act="reload">${T('Réessayer','إعادة المحاولة')}</button></div>`; }
 function applyTheme() {
@@ -1669,14 +1703,14 @@ async function wordPop(s, a, i, x, y, wordText) {
   const thm = parseTahlil(th?.[a]).map(t => ({ ...t, sc: sim(norm(t.parts.join('')).replace(/\s/g, ''), nw) })).filter(t => t.sc >= .7).sort((p, q) => q.sc - p.sc)[0];
   const segs = (() => { const ay = R.data?.n === s ? R.data.ayahs[a-1] : null; if (!ay) return null; return segsToWords(stripBasmala(parseTajweed(ay.raw), s, a))[i]; })();
   const rs = rulesOfWord({ segs });
-  popEl.innerHTML = `<div class="wp-ar">${segs ? segs.map(p => p.r ? `<span class="tj-${p.r}">${esc(p.t)}</span>` : esc(p.t)).join('') : esc(word)}</div>
+  setPopContent(`<div class="wp-ar">${segs ? segs.map(p => p.r ? `<span class="tj-${p.r}">${esc(p.t)}</span>` : esc(p.t)).join('') : esc(word)}</div>
     ${w ? `<div class="wp-tl" dir="ltr">${esc(w.t)}</div>` : ''}
     ${frg ? `<div class="wp-row"><span class="tiny muted">FR</span><b dir="ltr">${esc(frg)}</b></div>` : ''}
     ${w?.m ? `<div class="wp-row"><span class="tiny muted">EN · Quran.com</span><b dir="ltr">${esc(w.m)}</b></div>` : ''}
     ${ghm.length ? `<div class="wp-row ar-block"><span class="tiny muted">${tafsirName('al-muyassar-fi-al-gharib')}</span>${ghm.map(g => `<div><b class="qw">﴿${esc(g.k)}﴾</b> ${esc(g.v)}</div>`).join('')}</div>` : ''}
     ${thm ? `<div class="wp-row ar-block"><span class="tiny muted">${tafsirName('tahlil-kalimat-al-qur-an')}</span><div>${fmtTafsir(thm.text)}</div></div>` : ''}
     ${rs.length ? `<div class="row wrap" style="gap:6px;margin-top:10px">${ruleChips(rs)}</div>` : ''}
-    <div class="row wrap" style="margin-top:12px">${isHafs() ? `<button class="btn sm" data-act="wordAudio" data-path="${wordAudioPath(s, a, i)}">${ic('volume')} ${T('Réécouter','أعد الاستماع')}</button>` : ''}<button class="btn sm" data-act="panelWords" data-a="${a}">${T('Tout le verset mot par mot','الآية كلمةً كلمة')}</button></div>`;
+    <div class="row wrap" style="margin-top:12px">${isHafs() ? `<button class="btn sm" data-act="wordAudio" data-path="${wordAudioPath(s, a, i)}">${ic('volume')} ${T('Réécouter','أعد الاستماع')}</button>` : ''}<button class="btn sm" data-act="panelWords" data-a="${a}">${T('Tout le verset mot par mot','الآية كلمةً كلمة')}</button></div>`);
 }
 
 /* ================= TAJWEED ================= */
@@ -2229,6 +2263,8 @@ const ACT = {
   fzEnd: () => { if (ENG.active) ENG.stop(); const info = ENG.info.map(x => ({ ...x, heard:[...x.heard] })); const words = ENG.words.map(w => ({ ...w })); flowDone({ ctx:ENG.ctx, words, info, total: words.filter(w => w.n).length, ok: info.filter(x => x.st === 1).length, fixed: info.filter(x => x.st === 3).length, err: info.filter(x => x.st === 2).length, hints:ENG.hints }); },
   fzGrade: t => { FLOW.grades[+t.dataset.a] = +t.dataset.g; $$(`[data-act=fzGrade][data-a="${t.dataset.a}"]`).forEach(x => x.classList.toggle('on', x === t)); },
   fzCommit: () => { const b = FLOW.blocks[FLOW.bi]; for (let a = b.from; a <= b.to; a++) { const k = `${b.s}:${a}`; if (P.srs[k]) gradeCard(k, FLOW.grades[a] ?? 2); } FLOW.done += b.to - b.from + 1; FLOW.bi++; showFlowBlock(); },
+  closePop: () => closePop(),
+  install: async () => { const p = window._installPrompt; if (!p) { toast(T('Sur iPhone : bouton Partager puis « Sur l\'écran d\'accueil »','على iPhone: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»')); return; } p.prompt(); await p.userChoice; window._installPrompt = null; $$('.install-btn').forEach(b => b.hidden = true); },
   rBlind: t => { REC.blind = !REC.blind; t.classList.toggle('on', REC.blind); drawRec(); },
   rAuto: t => { REC.auto = !REC.auto; t.classList.toggle('on', REC.auto); },
   rListen: () => { if (ENG.active) ENG.stop(); player.playRef(`${REC.s}:${REC.a}`); },
@@ -2273,6 +2309,8 @@ async function init() {
   $('#pl-rep').onchange = e => { S.repeat = +e.target.value; PL.left = S.repeat; saveS(); player.ui(); };
   $('#pl-speed').onchange = e => { S.speed = +e.target.value; audio.playbackRate = S.speed; saveS(); };
   $('#pl-rec').onchange = e => { setReciter(e.target.value); if (PL.surah && !PL.single) player.playSurah(PL.surah, PL.surahMode ? 1 : PL.idx+1); };
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installPrompt = e; $$('.install-btn').forEach(b => b.hidden = false); });
   try { SURAHS = await api.surahList(); } catch (e) { VIEW().innerHTML = errorBox(e); $('#page-title').textContent = 'Nour'; return; }
   route();
 }

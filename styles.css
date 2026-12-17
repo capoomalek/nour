@@ -410,3 +410,10 @@ details summary{list-style:none}
 .weak .a{font-family:var(--font-quran);font-size:22px}
 .weak .n{font-size:11px;color:var(--danger);font-weight:700}
 .rec-text .rw.hid.next{box-shadow:none}
+
+/* ============ v6 : fiches (popovers) qui défilent, feuille du bas sur mobile ============ */
+.popover{max-height:calc(100vh - 20px);overflow-y:auto;overscroll-behavior:contain;padding-top:28px}
+.popover .pop-x{position:sticky;top:-18px;float:right;margin:-18px -8px 0 0;width:28px;height:28px;border-radius:50%;background:var(--card2);color:var(--muted);font-size:18px;line-height:1;z-index:2}
+[dir="rtl"] .popover .pop-x{float:left;margin:-18px 0 0 -8px}
+.popover .pop-x:hover{color:var(--text)}
+.popover.sheet{left:8px;right:8px;top:auto;bottom:calc(70px + env(safe-area-inset-bottom));max-width:none;min-width:0;max-height:62vh;border-radius:20px}

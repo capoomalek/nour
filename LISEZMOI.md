@@ -14,7 +14,8 @@
 - `engine.js` : moteur de récitation (reconnaissance vocale, fautes, sons, enregistrement, « pas une faute »)
 - `practice.js` : atelier pratique du tajweed, carte de maîtrise
 - `views.js` : les écrans
-- `shell.html` + `build.py` : génèrent `Nour.html`, la version en un seul fichier (`python3 build.py`)
+- `shell.html` + `build.py` : génèrent `index.html` et `Nour.html` (version en un seul fichier) — `python3 build.py`
+- `manifest.webmanifest`, `sw.js`, `icons/` : application installable et hors ligne
 
 ## Sources des données
 - Texte Hafs + tajweed, traductions, audio : Al Quran Cloud
@@ -25,3 +26,10 @@
 ## Mot à mot en français (optionnel)
 Réglages > « Mot à mot en français (fichier) » accepte un JSON :
 `{"1:1": ["Au nom", "d'Allah", "le Tout Miséricordieux", "le Très Miséricordieux"], ...}`
+
+## Version en ligne (GitHub Pages) et installation sur téléphone
+Le fichier `.github/workflows/pages.yml` publie automatiquement l'application à chaque `git push` sur `main`.
+1. Sur GitHub : **Settings → Pages → Build and deployment → Source : « GitHub Actions »**.
+2. L'adresse sera `https://<pseudo>.github.io/nour/`.
+3. Sur téléphone (Chrome Android) : menu ⋮ → **Installer l'application**. Sur iPhone (Safari) : Partager → **Sur l'écran d'accueil**.
+GitHub Pages sur un dépôt **privé** demande un compte GitHub Pro ; sinon, rendre le dépôt public (ta progression reste dans ton navigateur, elle n'est jamais publiée).

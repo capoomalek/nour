@@ -285,13 +285,32 @@ function showRulePop(r, x, y) {
 function showPop(html, x, y, wide) {
   closePop();
   popEl = document.createElement('div'); popEl.className = 'popover' + (wide ? ' wide' : '');
-  popEl.innerHTML = html;
+  popEl.innerHTML = `<button class="pop-x" data-act="closePop" aria-label="Fermer">×</button><div class="pop-body">${html}</div>`;
+  popEl._x = x; popEl._y = y;
   document.body.appendChild(popEl);
-  const w = popEl.offsetWidth, hgt = popEl.offsetHeight;
-  popEl.style.left = Math.max(10, Math.min(window.innerWidth - w - 10, x - w/2)) + 'px';
-  popEl.style.top = Math.max(10, y + 18 + hgt > window.innerHeight ? y - hgt - 14 : y + 18) + 'px';
+  positionPop();
 }
-document.addEventListener('scroll', closePop, true);
+/* place la fiche dans l'écran ; elle défile à l'intérieur si son contenu est long */
+function positionPop() {
+  if (!popEl) return;
+  if (window.innerWidth <= 820) { popEl.classList.add('sheet'); popEl.style.left = popEl.style.top = ''; return; }
+  const x = popEl._x, y = popEl._y, vh = window.innerHeight, margin = 10;
+  popEl.style.maxHeight = ''; popEl.style.top = '0px'; popEl.style.left = '0px';
+  const w = popEl.offsetWidth, hgt = popEl.offsetHeight;
+  const below = vh - y - 18 - margin, above = y - 14 - margin;
+  let top;
+  if (hgt <= below) top = y + 18;
+  else if (hgt <= above) top = y - 14 - hgt;
+  else if (below >= above) { top = y + 18; popEl.style.maxHeight = below + 'px'; }
+  else { popEl.style.maxHeight = above + 'px'; top = y - 14 - popEl.offsetHeight; }
+  popEl.style.left = Math.max(margin, Math.min(window.innerWidth - w - margin, x - w / 2)) + 'px';
+  popEl.style.top = Math.max(margin, top) + 'px';
+}
+function setPopContent(html) { if (!popEl) return; popEl.querySelector('.pop-body').innerHTML = html; positionPop(); }
+/* un défilement à l'intérieur de la fiche ne la ferme pas ; défiler la page, si */
+document.addEventListener('scroll', e => { if (popEl && (popEl === e.target || popEl.contains(e.target))) return; closePop(); }, true);
+window.addEventListener('resize', () => positionPop());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
 function loading(el) { el.innerHTML = '<div class="spinner"></div>'; }
 function errorBox(e) { return `<div class="empty"><div class="big">📡</div><div class="h3">${T('Impossible de charger les données','تعذّر تحميل البيانات')}</div><p class="small" style="margin-top:6px">${T('Vérifie ta connexion internet. Les sourates déjà ouvertes restent disponibles hors ligne.','تحقق من اتصالك بالإنترنت. السور التي فتحتها سابقًا متاحة دون اتصال.')}</p><p class="tiny faint" style="margin-top:8px" dir="ltr">${esc(e?.message||e)}</p><button class="btn" style="margin-top:14px" data-act="reload">${T('Réessayer','إعادة المحاولة')}</button></div>`; }
 function applyTheme() {

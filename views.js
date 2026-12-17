@@ -218,14 +218,14 @@ async function wordPop(s, a, i, x, y, wordText) {
   const thm = parseTahlil(th?.[a]).map(t => ({ ...t, sc: sim(norm(t.parts.join('')).replace(/\s/g, ''), nw) })).filter(t => t.sc >= .7).sort((p, q) => q.sc - p.sc)[0];
   const segs = (() => { const ay = R.data?.n === s ? R.data.ayahs[a-1] : null; if (!ay) return null; return segsToWords(stripBasmala(parseTajweed(ay.raw), s, a))[i]; })();
   const rs = rulesOfWord({ segs });
-  popEl.innerHTML = `<div class="wp-ar">${segs ? segs.map(p => p.r ? `<span class="tj-${p.r}">${esc(p.t)}</span>` : esc(p.t)).join('') : esc(word)}</div>
+  setPopContent(`<div class="wp-ar">${segs ? segs.map(p => p.r ? `<span class="tj-${p.r}">${esc(p.t)}</span>` : esc(p.t)).join('') : esc(word)}</div>
     ${w ? `<div class="wp-tl" dir="ltr">${esc(w.t)}</div>` : ''}
     ${frg ? `<div class="wp-row"><span class="tiny muted">FR</span><b dir="ltr">${esc(frg)}</b></div>` : ''}
     ${w?.m ? `<div class="wp-row"><span class="tiny muted">EN · Quran.com</span><b dir="ltr">${esc(w.m)}</b></div>` : ''}
     ${ghm.length ? `<div class="wp-row ar-block"><span class="tiny muted">${tafsirName('al-muyassar-fi-al-gharib')}</span>${ghm.map(g => `<div><b class="qw">﴿${esc(g.k)}﴾</b> ${esc(g.v)}</div>`).join('')}</div>` : ''}
     ${thm ? `<div class="wp-row ar-block"><span class="tiny muted">${tafsirName('tahlil-kalimat-al-qur-an')}</span><div>${fmtTafsir(thm.text)}</div></div>` : ''}
     ${rs.length ? `<div class="row wrap" style="gap:6px;margin-top:10px">${ruleChips(rs)}</div>` : ''}
-    <div class="row wrap" style="margin-top:12px">${isHafs() ? `<button class="btn sm" data-act="wordAudio" data-path="${wordAudioPath(s, a, i)}">${ic('volume')} ${T('Réécouter','أعد الاستماع')}</button>` : ''}<button class="btn sm" data-act="panelWords" data-a="${a}">${T('Tout le verset mot par mot','الآية كلمةً كلمة')}</button></div>`;
+    <div class="row wrap" style="margin-top:12px">${isHafs() ? `<button class="btn sm" data-act="wordAudio" data-path="${wordAudioPath(s, a, i)}">${ic('volume')} ${T('Réécouter','أعد الاستماع')}</button>` : ''}<button class="btn sm" data-act="panelWords" data-a="${a}">${T('Tout le verset mot par mot','الآية كلمةً كلمة')}</button></div>`);
 }
 
 /* ================= TAJWEED ================= */
@@ -778,6 +778,8 @@ const ACT = {
   fzEnd: () => { if (ENG.active) ENG.stop(); const info = ENG.info.map(x => ({ ...x, heard:[...x.heard] })); const words = ENG.words.map(w => ({ ...w })); flowDone({ ctx:ENG.ctx, words, info, total: words.filter(w => w.n).length, ok: info.filter(x => x.st === 1).length, fixed: info.filter(x => x.st === 3).length, err: info.filter(x => x.st === 2).length, hints:ENG.hints }); },
   fzGrade: t => { FLOW.grades[+t.dataset.a] = +t.dataset.g; $$(`[data-act=fzGrade][data-a="${t.dataset.a}"]`).forEach(x => x.classList.toggle('on', x === t)); },
   fzCommit: () => { const b = FLOW.blocks[FLOW.bi]; for (let a = b.from; a <= b.to; a++) { const k = `${b.s}:${a}`; if (P.srs[k]) gradeCard(k, FLOW.grades[a] ?? 2); } FLOW.done += b.to - b.from + 1; FLOW.bi++; showFlowBlock(); },
+  closePop: () => closePop(),
+  install: async () => { const p = window._installPrompt; if (!p) { toast(T('Sur iPhone : bouton Partager puis « Sur l\'écran d\'accueil »','على iPhone: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»')); return; } p.prompt(); await p.userChoice; window._installPrompt = null; $$('.install-btn').forEach(b => b.hidden = true); },
   rBlind: t => { REC.blind = !REC.blind; t.classList.toggle('on', REC.blind); drawRec(); },
   rAuto: t => { REC.auto = !REC.auto; t.classList.toggle('on', REC.auto); },
   rListen: () => { if (ENG.active) ENG.stop(); player.playRef(`${REC.s}:${REC.a}`); },
@@ -822,6 +824,8 @@ async function init() {
   $('#pl-rep').onchange = e => { S.repeat = +e.target.value; PL.left = S.repeat; saveS(); player.ui(); };
   $('#pl-speed').onchange = e => { S.speed = +e.target.value; audio.playbackRate = S.speed; saveS(); };
   $('#pl-rec').onchange = e => { setReciter(e.target.value); if (PL.surah && !PL.single) player.playSurah(PL.surah, PL.surahMode ? 1 : PL.idx+1); };
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._installPrompt = e; $$('.install-btn').forEach(b => b.hidden = false); });
   try { SURAHS = await api.surahList(); } catch (e) { VIEW().innerHTML = errorBox(e); $('#page-title').textContent = 'Nour'; return; }
   route();
 }
