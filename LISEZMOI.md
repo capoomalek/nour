@@ -1,0 +1,27 @@
+# Nour — Coran · Tajweed · Tafsir
+
+## Lancer en local avec VS Code
+1. Ouvre ce dossier dans VS Code (Fichier > Ouvrir le dossier…).
+2. Installe l'extension **Live Server** (Ritwick Dey).
+3. Clic droit sur `index.html` > **Open with Live Server**.
+4. Ouvre l'adresse (http://127.0.0.1:5500) dans **Google Chrome** (indispensable pour le micro).
+
+## Fichiers
+- `index.html` : structure de la page (version de développement)
+- `styles.css` : design (thèmes, arabe/RTL)
+- `data.js` : règles de tajweed, leçons FR/AR, récitateurs, tafsirs, traductions, riwâyât
+- `core.js` : stockage, cache, accès aux API, lecteur audio
+- `engine.js` : moteur de récitation (reconnaissance vocale, fautes, sons, enregistrement, « pas une faute »)
+- `practice.js` : atelier pratique du tajweed, carte de maîtrise
+- `views.js` : les écrans
+- `shell.html` + `build.py` : génèrent `Nour.html`, la version en un seul fichier (`python3 build.py`)
+
+## Sources des données
+- Texte Hafs + tajweed, traductions, audio : Al Quran Cloud
+- Autres riwâyât (Warsh, Qâlûn, Ad-Dûrî, As-Sûsî, Shu'ba, Al-Bazzî, Qunbul) : Complexe du Roi Fahd via fawazahmed0/quran-api
+- Audio Warsh verset par verset : everyayah.com · audio par sourate : mp3quran.net
+- Mot à mot : Quran.com · Tafsirs : spa5k/tafsir_api
+
+## Mot à mot en français (optionnel)
+Réglages > « Mot à mot en français (fichier) » accepte un JSON :
+`{"1:1": ["Au nom", "d'Allah", "le Tout Miséricordieux", "le Très Miséricordieux"], ...}`

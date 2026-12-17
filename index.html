@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nour · Apprendre le Coran</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600&family=Scheherazade+New:wght@400;700&family=Outfit:wght@300;400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2334d3a0'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%2306110d' font-family='serif'%3E%D9%86%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">ن</div><div><div class="brand-name" data-i18n="Nour|نور">Nour</div><div class="brand-sub" data-i18n="Coran · Tajweed · Tafsir|القرآن · التجويد · التفسير">Coran · Tajweed · Tafsir</div></div></div>
+    <button class="nav-btn" data-nav="home" data-act="go" data-href="#/home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg><span data-i18n="Accueil|الرئيسية">Accueil</span></button>
+    <div class="nav-label" data-i18n="Apprendre|تعلّم">Apprendre</div>
+    <button class="nav-btn" data-nav="read" data-act="go" data-href="#/read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span data-i18n="Lire le Coran|قراءة القرآن">Lire le Coran</span></button>
+    <button class="nav-btn" data-nav="tajweed" data-act="go" data-href="#/tajweed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/><path d="M19 17v4M17 19h4"/></svg><span data-i18n="Tajweed|التجويد">Tajweed</span></button>
+    <button class="nav-btn" data-nav="study" data-act="go" data-href="#/study"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span data-i18n="Tafsir|التفسير">Tafsir</span></button>
+    <div class="nav-label" data-i18n="Pratiquer|تدرّب">Pratiquer</div>
+    <button class="nav-btn" data-nav="hifz" data-act="go" data-href="#/hifz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg><span data-i18n="Mémorisation|الحفظ">Mémorisation</span><span class="badge due-badge" style="display:none"></span></button>
+    <button class="nav-btn" data-nav="recite" data-act="go" data-href="#/recite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10a7 7 0 0 1-14 0"/><path d="M12 19v3"/></svg><span data-i18n="Réciter au micro|التسميع بالصوت">Réciter au micro</span></button>
+    <button class="nav-btn" data-nav="search" data-act="go" data-href="#/search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span data-i18n="Recherche|البحث">Recherche</span> <span class="kbd" style="margin-left:auto">/</span></button>
+    <div class="sidebar-foot"><button class="btn icon" id="theme-btn" data-act="theme" title="Thème"></button><button class="btn" data-act="settings" style="flex:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-i18n="Réglages|الإعدادات">Réglages</span></button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><h1 id="page-title">Nour</h1><div class="sub" id="page-sub"></div></div>
+      <div class="spacer"></div>
+      <button class="btn icon ghost" data-act="go" data-href="#/search" title="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+      <button class="btn icon ghost" data-act="settings" title="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+    </header>
+    <section class="view" id="view"><div class="spinner"></div></section>
+    <div class="player" id="player">
+      <button class="btn icon ghost" data-act="plPrev" title="Précédent (←)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 20 9 12l10-8z" fill="currentColor"/><path d="M5 19V5"/></svg></button>
+      <button class="pbtn" id="pl-play" data-act="plPlay" title="Lecture / pause (espace)"></button>
+      <button class="btn icon ghost" data-act="plNext" title="Suivant (→)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 4 10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/></svg></button>
+      <div class="info"><b id="pl-title"></b><span class="tiny muted" id="pl-sub"></span><div class="bar" id="pl-bar" data-act="plSeek"><i></i></div></div>
+      <select class="select" id="pl-rec" title="Récitateur"></select>
+      <select class="select" id="pl-rep" title="Répétitions par verset"><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="5">×5</option><option value="10">×10</option><option value="0">∞</option></select>
+      <select class="select" id="pl-speed" title="Vitesse"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+      <button class="btn icon ghost" data-act="plClose" title="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+  </main>
+</div>
+<nav class="mobile-nav">
+  <button data-nav="home" data-act="go" data-href="#/home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="Accueil|الرئيسية">Accueil</span></button>
+  <button data-nav="read" data-act="go" data-href="#/read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span data-i18n="Lire|اقرأ">Lire</span></button>
+  <button data-nav="tajweed" data-act="go" data-href="#/tajweed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg><span data-i18n="Tajweed|التجويد">Tajweed</span></button>
+  <button data-nav="hifz" data-act="go" data-href="#/hifz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/></svg><span data-i18n="Hifz|الحفظ">Hifz</span></button>
+  <button data-nav="recite" data-act="go" data-href="#/recite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10a7 7 0 0 1-14 0"/></svg><span data-i18n="Réciter|سمّع">Réciter</span></button>
+</nav>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="engine.js"></script>
+<script src="practice.js"></script>
+<script src="views.js"></script>
+</body>
+</html>
