@@ -87,6 +87,7 @@ function drawExList() {
       <button class="btn sm" data-act="prWord" data-k="${k}" title="${T('Écouter seulement la partie travaillée','استمع إلى موضع الحكم فقط')}">${ic('volume')} ${T('Le mot','الكلمة')}</button>
       <button class="btn sm" data-act="playRef" data-hafs="1" data-ref="${ex.s}:${ex.a}">${ic('play')} ${T('Le verset','الآية')}</button>
       <button class="btn sm primary" data-act="prStart" data-k="${k}">${ic('mic')} ${T('M\'entraîner','تدرّب')}</button>
+      <button class="btn sm" data-act="go" data-href="#/tajia/train/${ex.s}/${ex.a}" title="${T('Analyse de ta prononciation par l\'IA','تحليل نطقك بالذكاء الاصطناعي')}">🎓 ${T('Correction IA','تصحيح ذكي')}</button>
     </div></div>`).join('');
 }
 function playWordsSeq(paths) {

@@ -8,6 +8,7 @@ const TITLES = () => ({
   hifz:[T('Mémorisation','الحفظ'), T('Répétition espacée et récitation au micro','المراجعة المتباعدة والتسميع بالصوت')],
   recite:[T('Réciter','التسميع'), T('Ta récitation vérifiée mot par mot','تلاوتك تُصحَّح كلمةً كلمة')],
   search:[T('Recherche','البحث'), T('Dans le texte et la traduction','في النص والترجمة')],
+  tajia:[T('Tajweed IA','التجويد بالذكاء الاصطناعي'), T('Ta prononciation corrigée par l\'IA','نطقك يصحّحه الذكاء الاصطناعي')],
 });
 const parseQuoted = text => { const out = []; String(text || '').split(/\n+/).forEach(line => { const m = line.match(/^\s*[•\-]?\s*﴿([^﴾]+)﴾\s*:?\s*(.*)$/); if (m) out.push({ k:m[1], v:m[2] }); else if (out.length && line.trim()) out[out.length-1].v += ' ' + line.trim(); }); return out; };
 const parseTahlil = text => String(text || '').split(/\n+/).filter(l => l.trim().startsWith('•')).map(l => ({ parts:[...l.matchAll(/﴿([^﴾]+)﴾/g)].map(m => m[1]), text:l.replace(/^\s*•\s*/, '') }));
@@ -233,7 +234,7 @@ const Q = { cur:null, answered:false, session:{ok:0,total:0}, cats:new Set(Objec
 const QUIZ_POOL = [1,36,55,56,67,...Array.from({length:37},(_, i) => 78+i)];
 async function viewTajweed(el, args) {
   const tab = args[0] || 'cours';
-  const tabs = `<div class="tabs" style="margin-bottom:20px">${[['cours',T('Cours','الدروس')],['pratique',T('Pratique ciblée','تدريب موجَّه')],['quiz',T('Quiz','الاختبار')],['legend',T('Règles & couleurs','الأحكام والألوان')]].map(([k,l]) => `<button class="tab ${tab===k?'on':''}" data-act="go" data-href="#/tajweed/${k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs" style="margin-bottom:20px">${[['cours',T('Cours','الدروس')],['pratique',T('Pratique ciblée','تدريب موجَّه')],['quiz',T('Quiz','الاختبار')],['legend',T('Règles & couleurs','الأحكام والألوان')]].map(([k,l]) => `<button class="tab ${tab===k?'on':''}" data-act="go" data-href="#/tajweed/${k}">${l}</button>`).join('')}<button class="tab" data-act="go" data-href="#/tajia">🎓 ${T('Correcteur IA','المصحِّح الذكي')}</button></div>`;
   if (tab === 'legend') {
     el.innerHTML = `<div class="view-inner fade">${tabs}<p class="muted" style="margin-bottom:18px;max-width:760px">${T('Ces couleurs sont celles du <b>Mushaf tajweed</b>. Dans le lecteur, clique sur une lettre colorée pour afficher sa règle. Les lettres sans couleur suivent la prononciation normale (dont l\'izhâr).','هذه ألوان <b>مصحف التجويد</b>. اضغط في القارئ على أي حرف ملوّن لتعرف حكمه، والحروف غير الملونة تُقرأ على الأصل (ومنها الإظهار).')}</p>
       ${Object.keys(RULE_CATS).map(c => `<div class="section-title" style="margin-top:20px"><div class="h3">${catName(c)}</div></div><div class="grid g3">${RULE_ORDER.filter(r => RULES[r].cat === c).map(r => { const st = P.quiz.byRule[r]; return `<div class="card" style="border-inline-start:4px solid var(--tj-${r})"><div class="row" style="justify-content:space-between"><b style="color:var(--tj-${r})">${ruleName(r)}</b>${S.lang==='ar'?'':`<span class="ar" style="font-size:18px;color:var(--muted)">${RULES[r].ar}</span>`}</div><div class="small" style="color:var(--gold);margin:4px 0 8px">${ruleShort(r)}</div><div class="small muted">${ruleDesc(r)}</div>${st ? `<div class="tiny faint" style="margin-top:8px">${T('Quiz','الاختبار')} : ${st.ok}/${st.total}</div>` : ''}</div>`; }).join('')}</div>`).join('')}</div>`;
@@ -509,7 +510,7 @@ function followNext(root) {
   const top = vr.top, h = bottom - top;
   if (r.top < top + 16 || r.bottom > bottom - 16) v.scrollBy({ top: r.top - top - h * 0.3, behavior:'smooth' });
 }
-let _fitTimer; window.addEventListener('resize', () => { clearTimeout(_fitTimer); _fitTimer = setTimeout(() => ['#fz', '#hz', '#r-text'].forEach(id => { const e = document.querySelector(id); if (e) fitToScreen(e); }), 200); });
+let _fitTimer; window.addEventListener('resize', () => { clearTimeout(_fitTimer); _fitTimer = setTimeout(() => ['#fz', '#hz', '#r-text', '#tj-text'].forEach(id => { const e = document.querySelector(id); if (e) fitToScreen(e); }), 200); });
 function drawFlow() {
   const z = $('#fz'); if (!z) return;
   setWordsHtml(z, engWordsHtml(FLOW.show || FLOW.res ? 'none' : 'blind', !!FLOW.res));
@@ -745,7 +746,7 @@ function route() {
   $$('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === key));
   const due = Object.values(P.srs).filter(c => c.due <= today()).length;
   $$('.due-badge').forEach(b => { b.textContent = due; b.style.display = due ? '' : 'none'; });
-  ({ home:viewHome, read:(el,a)=>viewRead(el,a,false), study:(el,a)=>viewRead(el,a,true), tajweed:viewTajweed, hifz:viewHifz, recite:viewRecite, search:viewSearch })[key](v, args);
+  ({ home:viewHome, read:(el,a)=>viewRead(el,a,false), study:(el,a)=>viewRead(el,a,true), tajweed:viewTajweed, hifz:viewHifz, recite:viewRecite, search:viewSearch, tajia:viewTajIA })[key](v, args);
 }
 const ACT = {
   go: t => { location.hash = t.dataset.href; },
@@ -809,6 +810,12 @@ const ACT = {
   fzGrade: t => { FLOW.grades[+t.dataset.a] = +t.dataset.g; $$(`[data-act=fzGrade][data-a="${t.dataset.a}"]`).forEach(x => x.classList.toggle('on', x === t)); },
   fzCommit: () => { const b = FLOW.blocks[FLOW.bi]; for (let a = b.from; a <= b.to; a++) { const k = `${b.s}:${a}`; if (P.srs[k]) gradeCard(k, FLOW.grades[a] ?? 2); } FLOW.done += b.to - b.from + 1; FLOW.bi++; showFlowBlock(); },
   closePop: () => closePop(),
+  tjRec: () => tjToggleRec(),
+  tjMine: () => TJV.url && playMine(TJV.url),
+  tjNext: () => { const R = TJV.ref ? null : null; location.hash = `#/tajia/train/${TJV.s}/${TJV.a + 1}`; },
+  tjWord: (t, e) => tjWordPop(+t.dataset.i, e.clientX, e.clientY),
+  tjIgnore: t => { P.tjIgnore = P.tjIgnore || {}; P.tjIgnore[`${TJV.s}:${TJV.a}:${t.dataset.i}:${t.dataset.rule}`] = 1; saveP(); closePop(); tjSave(); tjDraw(); tjSummary(); toast(T('Remarque retirée','أزيلت الملاحظة')); },
+  tjLoad: async t => { t.disabled = true; try { await TJ.load(p => { const b = $('#tj-prog'); if (b) b.style.width = p * 100 + '%'; }); $('#tj-model')?.remove(); toast(T('Modèle prêt ✓','النموذج جاهز ✓')); } catch (e) { t.disabled = false; toast(T('Téléchargement impossible : ','تعذّر التحميل: ') + (e.message || e)); } },
   forceUpdate: async () => { toast(T('Mise à jour…','جارٍ التحديث…')); try { const r = await navigator.serviceWorker?.getRegistration(); if (r) { r.active?.postMessage('clear'); await r.update(); } if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('nour-v')).map(k => caches.delete(k))); } } catch {} setTimeout(() => location.reload(), 600); },
   install: async () => { const p = window._installPrompt; if (!p) { toast(T('Sur iPhone : bouton Partager puis « Sur l\'écran d\'accueil »','على iPhone: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»')); return; } p.prompt(); await p.userChoice; window._installPrompt = null; $$('.install-btn').forEach(b => b.hidden = true); },
   rBlind: t => { REC.blind = !REC.blind; t.classList.toggle('on', REC.blind); drawRec(); },
@@ -830,6 +837,7 @@ document.addEventListener('click', e => {
   if (wEl) { const q = wEl.closest('.quran'); $$('.quran .w.cur').forEach(x => x.classList.remove('cur')); wEl.classList.add('cur'); wordPop(+q.dataset.s, +q.dataset.a, +wEl.dataset.wi, e.clientX, e.clientY, wEl.textContent); return; }
   const det = e.target.closest('.rw[data-det]');
   if (det) { const r = REC.results[+det.dataset.det]; if (r) showWordResult(+det.dataset.wi, e.clientX, e.clientY, r); return; }
+  const tw = e.target.closest('#tj-text .tw'); if (tw && TJV.res) { tjWordPop(+tw.dataset.i, e.clientX, e.clientY); return; }
   const rw = e.target.closest('#r-text .rw, #hz .rw, #fz .rw, #pr-text .rw');
   if (rw && (rw.classList.contains('err') || rw.classList.contains('fixed') || rw.classList.contains('ok'))) { showWordResult(+rw.dataset.wi, e.clientX, e.clientY); return; }
   if (rw && rw.classList.contains('hid')) { ENG.revealIdx.add(+rw.dataset.wi); ENG.hints++; ENG.render(); return; }

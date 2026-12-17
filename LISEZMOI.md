@@ -33,3 +33,10 @@ Le fichier `.github/workflows/pages.yml` publie automatiquement l'application à
 2. L'adresse sera `https://<pseudo>.github.io/nour/`.
 3. Sur téléphone (Chrome Android) : menu ⋮ → **Installer l'application**. Sur iPhone (Safari) : Partager → **Sur l'écran d'accueil**.
 GitHub Pages sur un dépôt **privé** demande un compte GitHub Pro ; sinon, rendre le dépôt public (ta progression reste dans ton navigateur, elle n'est jamais publiée).
+
+## Correcteur de tajweed par IA (bêta) — `tajweed-ai.js`
+Écran séparé (« Tajweed IA ») : entraînement verset par verset, révision des versets à perfectionner, lien depuis chaque exemple des leçons.
+- Modèle : [HisnLabs Tajweed v2](https://huggingface.co/HisnLabs/tajweed-v2) (Apache-2.0), 23 Mo, exécuté dans le navigateur avec onnxruntime-web.
+- Moteur de règles : traduction JavaScript de `imam.py` (HisnLabs), vérifiée identique à l'original sur 438 récitations simulées.
+- Références phonétiques : `tajweed-ref/{sourate}.json`, générées avec [quran-transcript](https://github.com/obadx/quran-transcript) 0.6.4 (MIT) pour les 6 236 versets (Hafs).
+- Tout reste sur l'appareil : la voix n'est jamais envoyée.

@@ -494,3 +494,21 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .rec-text.style-page .end-mark{position:relative;z-index:1}
 .rec-text.style-page .rw.ok{animation:inkIn .35s ease-out}
 @keyframes inkIn{from{opacity:0}to{opacity:1}}
+
+/* ============ v11 : correcteur de tajweed par IA ============ */
+.tj-text .tw{position:relative;padding:0 3px;border-radius:8px;cursor:pointer;transition:background .25s}
+.tj-text .tw.ok{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tj-text .tw.kh{background:var(--gold-soft);box-shadow:0 3px 0 var(--gold)}
+.tj-text .tw.ja{background:var(--danger-soft);box-shadow:0 3px 0 var(--danger)}
+.tj-madd{position:absolute;top:-.2em;inset-inline-end:-2px;font-style:normal;font-family:var(--font-ui);font-size:11px;font-weight:700;line-height:1;padding:2px 5px;border-radius:8px;background:var(--surface);border:1px solid currentColor}
+.tj-notes{display:flex;flex-direction:column;gap:8px;margin-top:16px;text-align:start}
+.tj-note{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--card2);border-inline-start:4px solid var(--gold);cursor:pointer}
+.tj-note.jali{border-inline-start-color:var(--danger)}
+.tj-note .w{font-family:var(--font-quran);font-size:22px;min-width:80px}
+.tj-note .m{flex:1;font-size:14px}
+.tj-note .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tj-tech{margin-top:12px;text-align:start}
+.tj-tech .ph{font-family:var(--font-ar);direction:rtl;font-size:15px;word-break:break-all;background:var(--card2);padding:6px 10px;border-radius:8px;margin:4px 0 8px}
+.lvl{display:inline-block;width:60px;height:6px;border-radius:4px;background:var(--card2);vertical-align:middle;overflow:hidden;margin:0 6px}
+.lvl i{display:block;height:100%;background:var(--accent)}
+.nav-btn .beta{margin-inline-start:auto;font-size:10px;padding:1px 6px;border-radius:10px;background:var(--gold-soft);color:var(--gold);font-weight:700}
