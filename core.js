@@ -314,7 +314,7 @@ function setPopContent(html) { if (!popEl) return; popEl.querySelector('.pop-bod
 document.addEventListener('scroll', e => { if (popEl && (popEl === e.target || popEl.contains(e.target))) return; closePop(); }, true);
 window.addEventListener('resize', () => positionPop());
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
-function loading(el) { el.innerHTML = '<div class="spinner"></div>'; }
+function loading(el) { el.innerHTML = `<div class="view-inner skel-page"><span class="skel" style="height:46px;width:100%;border-radius:14px"></span><span class="skel" style="height:150px;width:100%;border-radius:20px;margin-top:18px"></span><span class="skel" style="width:90%;margin-top:22px"></span><span class="skel" style="width:75%"></span><span class="skel" style="width:82%"></span></div>`; }
 function errorBox(e) { return `<div class="empty"><div class="big">📡</div><div class="h3">${T('Impossible de charger les données','تعذّر تحميل البيانات')}</div><p class="small" style="margin-top:6px">${T('Vérifie ta connexion internet. Les sourates déjà ouvertes restent disponibles hors ligne.','تحقق من اتصالك بالإنترنت. السور التي فتحتها سابقًا متاحة دون اتصال.')}</p><p class="tiny faint" style="margin-top:8px" dir="ltr">${esc(e?.message||e)}</p><button class="btn" style="margin-top:14px" data-act="reload">${T('Réessayer','إعادة المحاولة')}</button></div>`; }
 function applyTheme() {
   document.documentElement.dataset.theme = S.theme;

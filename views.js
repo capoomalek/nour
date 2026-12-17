@@ -30,34 +30,64 @@ async function viewHome(el) {
   const cells = []; for (let i = 62; i >= 0; i--) { const v = P.days[addDays(today(), -i)] || 0; cells.push(`<i class="${v>20?'l3':v>5?'l2':v>0?'l1':''}" title="${addDays(today(), -i)} : ${v}"></i>`); }
   const stat = (icon, color, v, l) => `<div class="card stat"><div class="ic" style="background:color-mix(in srgb,${color} 15%,transparent);color:${color}">${ic(icon)}</div><div class="v">${v}</div><div class="l">${l}</div></div>`;
   const card = (i, t, d, href) => `<button class="card hover qa" data-act="go" data-href="${href}"><div class="stat"><div class="ic" style="background:var(--accent-soft);color:var(--accent)">${ic(i)}</div></div><div class="h3">${t}</div><div class="small muted" style="margin-top:4px">${d}</div></button>`;
-  el.innerHTML = `<div class="view-inner fade">
-    <div class="hero">
-      <div class="greet">${greet}${S.name ? (S.lang==='ar'?'، ':', ') + esc(S.name) : ''}</div>
-      <h2>${T('Que veux-tu apprendre aujourd\'hui ?','ماذا تريد أن تتعلم اليوم؟')}</h2>
-      <div class="muted">${T('Verset du jour','آية اليوم')} · <span id="daily-ref">${dref}</span></div>
-      <div class="daily-ayah" id="daily"><span class="faint small" style="font-family:var(--font-ui)">…</span></div>
-      <div class="translation" id="daily-tr" dir="auto" style="position:relative;z-index:1"></div>
-      <div class="row wrap" style="margin-top:18px;position:relative;z-index:1">
-        ${lr ? `<button class="btn primary" data-act="go" data-href="#/read/${lr.s}/${lr.a}">${ic('book')} ${T('Reprendre','متابعة القراءة')} · ${esc(surahName(lr.s))} ${lr.s}:${lr.a}</button>` : `<button class="btn primary" data-act="go" data-href="#/read/1">${ic('book')} ${T('Commencer la lecture','ابدأ القراءة')}</button>`}
-        <button class="btn" data-act="playRef" data-ref="${dref}">${ic('volume')} ${T('Écouter','استمع')}</button>
-        <button class="btn" data-act="go" data-href="#/study/${ds}/${da}">${ic('file')} ${T('Tafsir','التفسير')}</button>
+  /* ---- plan du jour : ce qu'il reste à faire aujourd'hui, dans l'ordre ---- */
+  const plan = [];
+  if (P.goal) { const t = goalToday(); if (t && !t.finished) plan.push({ ic:'target', c:'var(--accent)', t:T('Apprendre','الحفظ') + ' · ' + unitsLabel(t.u0, t.u1), d: t.done ? T('Objectif atteint','تحقق الهدف') : `${t.learned}/${t.total} ${T('versets','آية')}`, done:t.done, pct:t.total ? t.learned / t.total : 0, href:'#/hifz/goal' }); }
+  else plan.push({ ic:'target', c:'var(--accent)', t:T('Fixe-toi un objectif quotidien','حدّد هدفًا يوميًا'), d:T('Par exemple 1 ou 2 pages par jour','مثلًا صفحة أو صفحتان يوميًا'), done:false, act:'goalSet', opt:true });
+  if (total) plan.push({ ic:'mic', c:'#6aa8ff', t:T('Réviser au micro','التسميع'), d: due ? T(`${due} verset${due > 1 ? 's' : ''} à réciter`, `${due} آية للتسميع`) : T('Tout est à jour','كل شيء محدَّث'), done:!due, href:'#/hifz/flow' });
+  const fc = fcSession(); const fcn = fc.due.length + fc.fresh;
+  if (fc.pool.length) plan.push({ ic:'layers', c:'var(--gold)', t:T('Flashcards','البطاقات'), d: fcn ? T(`${fcn} carte${fcn > 1 ? 's' : ''}`, `${fcn} بطاقة`) : T('Toutes vues','رُوجعت كلها'), done:!fcn, href:'#/hifz/cards' });
+  const tjd = Object.values(P.tjProg || {}).filter(v => v.due <= today()).length;
+  if (Object.keys(P.tjProg || {}).length) plan.push({ ic:'award', c:'#c77dff', t:T('Révision tajweed (IA)','مراجعة التجويد'), d: tjd ? T(`${tjd} verset${tjd > 1 ? 's' : ''}`, `${tjd} آية`) : T('À jour','محدَّث'), done:!tjd, href:'#/tajia/review' });
+  const nextL = LESSONS.find(l => !P.lessonsDone.includes(l.id));
+  if (nextL) plan.push({ ic:'spark', c:'#ff9b4a', t:T('Leçon de tajweed','درس التجويد'), d:lessonTitle(nextL), done:false, href:'#/tajweed/cours/' + nextL.id, opt:true });
+  const req = plan.filter(x => !x.opt || x.done), nDone = req.filter(x => x.done).length;
+  const ring = req.length ? nDone / req.length : 0;
+  const planRow = x => `<button class="plan-row ${x.done ? 'done' : ''}" ${x.act ? `data-act="${x.act}"` : `data-act="go" data-href="${x.href}"`}>
+      <span class="plan-ic" style="--c:${x.c}">${x.done ? ic('check') : ic(x.ic)}</span>
+      <span class="plan-txt"><b>${x.t}</b><span class="small muted">${esc(x.d)}</span>${x.pct != null && !x.done ? `<span class="plan-bar"><i style="width:${Math.round(x.pct * 100)}%"></i></span>` : ''}</span>
+      ${ic('arrow', 'flip plan-go')}</button>`;
+  const lastP = P.lastPage || (lr ? pageOf(lr.s, lr.a) : 0);
+  const tool = (i, t, href, c) => `<button class="tool" data-act="go" data-href="${href}"><span class="tool-ic" style="--c:${c}">${ic(i)}</span><span>${t}</span></button>`;
+  el.innerHTML = `<div class="view-inner fade home">
+    <div class="home-hero">
+      <div class="hh-top"><div style="min-width:0"><div class="greet">${greet}${S.name ? (S.lang==='ar'?'، ':', ') + esc(S.name) : ''}</div>
+        <h2>${T('Que veux-tu apprendre aujourd\'hui ?','ماذا تريد أن تتعلم اليوم؟')}</h2></div>
+        <div class="hh-streak ${st ? 'on' : ''}" title="${T('Jours d\'affilée','أيام متتالية')}">${ic('flame')}<b>${st}</b><small>${T(st > 1 ? 'jours' : 'jour','يوم')}</small></div></div>
+      <button class="continue" data-act="go" data-href="${lastP ? '#/mushaf/' + lastP : '#/read/1'}">
+        <span class="cont-ic">${ic('book')}</span>
+        <span class="cont-txt"><span class="tiny">${lastP ? T('Reprendre la lecture','متابعة القراءة') : T('Commencer la lecture','ابدأ القراءة')}</span><b>${lr ? esc(surahName(lr.s)) + ' · ' + T('page','صفحة') + ' ' + lastP : T('Al-Fâtiha · page 1','الفاتحة · صفحة ١')}</b></span>
+        <span class="cont-go">${ic('arrow','flip')}</span></button>
+    </div>
+    <div class="home-grid">
+      <div>
+        <div class="section-title"><div class="h3">${T('Mon plan du jour','خطتي اليوم')}</div>${req.length ? `<span class="plan-ring" style="--p:${ring}"><span>${nDone}/${req.length}</span></span>` : ''}</div>
+        <div class="card plan">${plan.map(planRow).join('')}
+          ${req.length && nDone === req.length ? `<div class="plan-done">✨ ${T('Plan du jour terminé, bârak Allâhu fîk !','أتممت خطة اليوم، بارك الله فيك!')}</div>` : ''}</div>
+        <div class="stat-strip">
+          <div><b style="color:var(--accent)">${mem}</b><span>${T('mémorisés','محفوظة')}</span></div>
+          <div><b style="color:#6aa8ff">${Object.values(P.srs).filter(c => c.int >= 21).length}</b><span>${T('maîtrisés','متقنة')}</span></div>
+          <div><b style="color:var(--gold)">${LESSONS.filter(l => P.lessonsDone.includes(l.id)).length}/${LESSONS.length}</b><span>${T('leçons','دروس')}</span></div>
+          <div><b style="color:#ff7aa8">${P.quiz.total ? acc + '%' : '—'}</b><span>${T('quiz','اختبار')}</span></div>
+        </div>
       </div>
-    </div>
-    <div class="grid g4" style="margin-top:18px">
-      ${stat('flame','var(--gold)', st, T(st > 1 ? 'jours d\'affilée' : 'jour de série','أيام متتالية'))}
-      ${stat('layers','var(--accent)', mem+(total>mem?`<span class="faint" style="font-size:16px"> / ${total}</span>`:''), T('versets mémorisés','آيات محفوظة'))}
-      ${stat('repeat','#6aa8ff', due, T('révisions dues aujourd\'hui','مراجعات اليوم'))}
-      ${stat('target','#ff7aa8', P.quiz.total ? acc+'%' : '—', T('précision quiz tajweed','دقة اختبار التجويد') + ` (${P.quiz.total})`)}
-    </div>
-    <div class="section-title"><div class="h3">${T('Continuer ton apprentissage','تابع تعلّمك')}</div></div>
-    <div class="grid g4">
-      ${card('repeat', T('Réviser','المراجعة'), due ? T(`${due} verset${due>1?'s':''} à réviser`, `${due} آية للمراجعة`) : T('Rien à réviser, bravo !','لا شيء للمراجعة، أحسنت!'), '#/hifz/review')}
-      ${card('spark', T('Quiz tajweed','اختبار التجويد'), T('Identifie les règles dans de vrais versets','تعرّف على الأحكام في آيات حقيقية'), '#/tajweed/quiz')}
-      ${card('mic', T('Réciter','التسميع'), T('Le micro repère tes fautes mot par mot','الميكروفون يكتشف أخطاءك كلمةً كلمة'), '#/recite')}
-      ${card('file', T('Tafsir','التفسير'), T('Le sens des versets et des mots','معاني الآيات والكلمات'), '#/study/' + (lr ? lr.s : 1))}
-    </div>
-    <div class="card hover tj-banner" data-act="go" data-href="#/tajia" style="margin-top:18px"><div class="tj-mode-ic">🎓</div><div style="flex:1"><div class="h3">${T('Tajweed IA — ta prononciation corrigée','التجويد الذكي — تصحيح نطقك')} <span class="tag">${T('Bêta','تجريبي')}</span></div><div class="small muted">${T('Récite, et l\'IA vérifie tes madd, ghunna, qalqala, ikhfâ\'… mot par mot.','اقرأ، ويتحقق الذكاء الاصطناعي من المدود والغنة والقلقلة والإخفاء… كلمةً كلمة.')}${Object.values(P.tjProg || {}).filter(v => v.due <= today()).length ? ` · <b style="color:#6aa8ff">${Object.values(P.tjProg || {}).filter(v => v.due <= today()).length} ${T('à réviser','للمراجعة')}</b>` : ''}</div></div>${ic('arrow','flip')}</div>
-    <div style="display:none">
+      <div>
+        <div class="section-title"><div class="h3">${T('Verset du jour','آية اليوم')}</div><span class="small muted" id="daily-ref">${dref}</span></div>
+        <div class="card daily-card">
+          <div class="daily-ayah" id="daily"><span class="skel" style="width:80%"></span><span class="skel" style="width:55%"></span></div>
+          <div class="translation" id="daily-tr" dir="auto"></div>
+          <div class="row" style="margin-top:14px;gap:8px"><button class="btn sm" data-act="playRef" data-ref="${dref}">${ic('volume')} ${T('Écouter','استمع')}</button><button class="btn sm" data-act="go" data-href="#/study/${ds}/${da}">${ic('file')} ${T('Tafsir','التفسير')}</button><button class="btn sm ghost" data-act="go" data-href="#/read/${ds}/${da}">${ic('book')} ${T('Dans le Mushaf','في المصحف')}</button></div>
+        </div>
+        <div class="section-title"><div class="h3">${T('Outils','الأدوات')}</div></div>
+        <div class="tools">
+          ${tool('book', T('Mushaf','المصحف'), '#/read', 'var(--accent)')}
+          ${tool('file', T('Tafsir','التفسير'), '#/study/' + (lr ? lr.s : 1), '#6aa8ff')}
+          ${tool('mic', T('Réciter','التسميع'), '#/recite', '#ff7aa8')}
+          ${tool('award', T('Tajweed IA','التجويد الذكي'), '#/tajia', '#c77dff')}
+          ${tool('target', T('Quiz','اختبار'), '#/tajweed/quiz', '#ff9b4a')}
+          ${tool('search', T('Recherche','بحث'), '#/search', 'var(--gold)')}
+        </div>
+      </div>
     </div>
     <div class="grid g2" style="margin-top:18px">
       <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="h3">${T('Activité · 9 dernières semaines','النشاط · آخر ٩ أسابيع')}</div><span class="small muted">${nDays} ${T(nDays > 1 ? 'jours actifs' : 'jour actif','يوم نشاط')}</span></div><div class="heat">${cells.join('')}</div>
@@ -65,7 +95,7 @@ async function viewHome(el) {
       <div class="card"><div class="h3" style="margin-bottom:12px">${T('Favoris & notes','المفضلة والملاحظات')}</div>${favList()}</div>
     </div>
   </div>`;
-  api.dailyAyah(dref).then(d => { if (!$('#daily')) return; $('#daily').innerHTML = renderWords(segsToWords(stripBasmala(parseTajweed(d.raw), d.s, d.n)), {tajweed:S.tajweed}) + endMark(d.n); if (S.lang !== 'ar') $('#daily-tr').textContent = d.tr; $('#daily-ref').textContent = `${surahName(d.s)} ${dref}`; }).catch(() => { $('#daily') && ($('#daily').innerHTML = `<span class="small muted" style="font-family:var(--font-ui)">${T('Connexion requise pour le verset du jour.','يلزم الاتصال لعرض آية اليوم.')}</span>`); });
+  api.dailyAyah(dref).then(d => { if (!$('#daily')) return; $('#daily').innerHTML = renderWords(segsToWords(stripBasmala(parseTajweed(d.raw), d.s, d.n)), {tajweed:S.tajweed}) + endMark(d.n); if (S.lang !== 'ar') $('#daily-tr').textContent = d.tr; $('#daily-ref').textContent = `${surahName(d.s)} ${dref}`; }).catch(() => { $('#daily') && ($('#daily').innerHTML = `<span class="small muted" dir="auto" style="font-family:var(--font-ui);display:block;text-align:center">${T('Connexion requise pour le verset du jour.','يلزم الاتصال لعرض آية اليوم.')}</span>`); });
 }
 function favList() {
   const items = [...P.bookmarks.map(r => ({ r, note:P.notes[r] })), ...Object.keys(P.notes).filter(r => !P.bookmarks.includes(r)).map(r => ({ r, note:P.notes[r] }))];
@@ -130,14 +160,14 @@ function renderReader(el = VIEW()) {
       ${R.study ? '' : `<button class="btn" data-act="muRead" title="${T('Afficher en pages de Mushaf','عرض صفحات المصحف')}">${ic('book')} ${T('Mushaf','المصحف')}</button>`}
       <button class="btn icon" title="${T('Réduire le texte','تصغير الخط')}" data-act="size" data-d="-2">A−</button>
       <button class="btn icon" title="${T('Agrandir le texte','تكبير الخط')}" data-act="size" data-d="2">A+</button>
-      <button class="btn primary" data-act="playFrom" data-a="1">${ic('play')} ${T('Écouter la sourate','استمع إلى السورة')}</button>
+      <button class="btn primary" data-act="playFrom" data-a="1" title="${T('Écouter la sourate','استمع إلى السورة')}">${ic('play')}<span class="lbl"> ${T('Écouter la sourate','استمع إلى السورة')}</span></button>
     </div>
     ${isHafs() ? '' : `<div class="card rw-note"><b>${T('Lecture','الرواية')} : ${riwayaName(riwaya())}</b> <span class="small muted">— ${T('texte du Complexe du Roi Fahd. Les couleurs de tajweed, la translittération et le mot à mot existent seulement pour Hafs.','نص مجمع الملك فهد. ألوان التجويد والنطق اللاتيني وترجمة الكلمات متاحة لرواية حفص فقط.')}</span> <button class="chip" data-act="settings">${T('Changer','تغيير')}</button></div>`}
-    <div class="row wrap" style="margin-bottom:16px">${isHafs() ? chip('tajweed',T('Tajweed coloré','التجويد الملون')) : ''}${chip('showTr',T('Traduction','الترجمة'))}${isHafs() ? chip('translit',T('Translittération','النطق اللاتيني')) + chip('wbw',T('Mot à mot','كلمة كلمة')) : ''}
+    <div class="chip-row" style="margin-bottom:16px">${isHafs() ? chip('tajweed',T('Tajweed coloré','التجويد الملون')) : ''}${chip('showTr',T('Traduction','الترجمة'))}${isHafs() ? chip('translit',T('Translittération','النطق اللاتيني')) + chip('wbw',T('Mot à mot','كلمة كلمة')) : ''}
       <button class="chip ${R.study?'on':''}" data-act="go" data-href="#/${R.study?'read':'study'}/${s}">${T('Tafsir sous chaque verset','التفسير تحت كل آية')}</button>
       <button class="chip" data-act="legend">${T('Légende des couleurs','دليل الألوان')}</button></div>
     <div id="legend-box"></div>
-    <p class="tiny faint" style="margin:-6px 0 14px">${T('Astuce : clique sur un mot pour l\'écouter et voir son sens, ou sur une lettre colorée pour sa règle de tajweed.','نصيحة: اضغط على كلمة لتسمعها وتعرف معناها، أو على حرف ملوّن لتعرف حكمه.')}</p>
+    ${(S.tipN || 0) < 4 ? (S.tipN = (S.tipN || 0) + 1, saveS(), '') : ''}<p class="tiny faint" style="margin:-6px 0 14px;${(S.tipN || 0) > 3 ? 'display:none' : ''}">${T('Astuce : clique sur un mot pour l\'écouter et voir son sens, ou sur une lettre colorée pour sa règle de tajweed.','نصيحة: اضغط على كلمة لتسمعها وتعرف معناها، أو على حرف ملوّن لتعرف حكمه.')}</p>
     <div class="reader-layout" id="reader-layout">
       <div>
         <div class="surah-banner">
@@ -596,7 +626,7 @@ async function viewRecite(el, args) {
     <div id="mic-warn"></div>
     <div class="row wrap" style="margin-bottom:16px">
       <select class="select" id="r-s" style="max-width:280px">${surahOptions(s)}</select>
-      <span class="small muted">${T('à partir du verset','من الآية')}</span><input class="input" id="r-a" type="number" min="1" max="${d.count}" value="${REC.a}" style="width:80px">
+      <span class="small muted r-from-l">${T('à partir du verset','من الآية')}</span><input class="input" id="r-a" title="${T('À partir du verset','من الآية')}" aria-label="${T('À partir du verset','من الآية')}" type="number" min="1" max="${d.count}" value="${REC.a}" style="width:80px">
       <div style="flex:1"></div>
       <button class="chip ${REC.blind?'on':''}" data-act="rBlind">${T('Mode de mémoire (texte caché)','وضع الحفظ (إخفاء النص)')}</button>
       <button class="chip ${REC.auto?'on':''}" data-act="rAuto">${T('Verset suivant automatique','الانتقال التلقائي')}</button>
@@ -616,7 +646,7 @@ async function viewRecite(el, args) {
       </div>${micBtnHtml()}</div></div>
     </div>
     <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div class="h3">${T('Résultats de la session','نتائج الجلسة')}</div><span class="small muted" id="r-total"></span></div><div id="r-results" class="small muted" style="margin-top:10px">${T('Aucun verset récité pour l\'instant.','لم تُسمَّع أي آية بعد.')}</div></div>
-    <div class="card honest"><b>${T('Ce que le micro vérifie — et ce qu\'il ne vérifie pas','ما يتحقق منه الميكروفون وما لا يتحقق منه')}</b><p class="small muted">${T('La reconnaissance vocale repère les <b>mots</b> faux, oubliés, inversés ou sautés. Elle ne peut pas juger la <b>finesse du tajweed</b> (durée des madd, ghunna, qalqala), car elle transcrit le texte sans voyelles. Pour cela, Nour te montre la règle à respecter sur chaque mot et <b>enregistre ta voix</b> : compare « Ma récitation » avec le récitateur. Fais aussi vérifier ta récitation par un enseignant.','التعرف على الصوت يكتشف <b>الكلمات</b> الخاطئة أو المتروكة أو المقدَّمة والمؤخَّرة، لكنه لا يستطيع الحكم على <b>دقائق التجويد</b> (مقادير المدود، والغنة، والقلقلة)، لأنه يكتب النص دون تشكيل. لذلك يعرض «نور» الحكم الواجب في كل كلمة، <b>ويسجّل صوتك</b> لتقارن «تلاوتي» بتلاوة القارئ. واعرض تلاوتك على شيخ متقن.')}</p></div>
+    <details class="card honest"><summary><b>${ic('info')} ${T('Ce que le micro vérifie — et ce qu\'il ne vérifie pas','ما يتحقق منه الميكروفون وما لا يتحقق منه')}</b></summary><p class="small muted">${T('La reconnaissance vocale repère les <b>mots</b> faux, oubliés, inversés ou sautés. Elle ne peut pas juger la <b>finesse du tajweed</b> (durée des madd, ghunna, qalqala), car elle transcrit le texte sans voyelles. Pour cela, Nour te montre la règle à respecter sur chaque mot et <b>enregistre ta voix</b> : compare « Ma récitation » avec le récitateur. Fais aussi vérifier ta récitation par un enseignant.','التعرف على الصوت يكتشف <b>الكلمات</b> الخاطئة أو المتروكة أو المقدَّمة والمؤخَّرة، لكنه لا يستطيع الحكم على <b>دقائق التجويد</b> (مقادير المدود، والغنة، والقلقلة)، لأنه يكتب النص دون تشكيل. لذلك يعرض «نور» الحكم الواجب في كل كلمة، <b>ويسجّل صوتك</b> لتقارن «تلاوتي» بتلاوة القارئ. واعرض تلاوتك على شيخ متقن.')}</p></details>
   </div>`;
   $('#r-s').onchange = e => location.hash = `#/recite/${e.target.value}/1`;
   $('#r-a').onchange = e => { REC.a = Math.max(1, Math.min(d.count, +e.target.value || 1)); loadRecAyah(); };
@@ -872,6 +902,8 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('hashchange', route);
 
+/* accessibilité : tout bouton à icône seule reçoit un nom lisible par les lecteurs d'écran */
+new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; const list = n.matches('button[title]') ? [n] : []; n.querySelectorAll('button[title]:not([aria-label])').forEach(b => list.push(b)); list.forEach(b => { if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', b.title); }); }); }).observe(document.body, { childList:true, subtree:true });
 async function init() {
   applyTheme(); translateShell();
   $('#pl-rep').value = String(S.repeat); $('#pl-speed').value = String(S.speed);
