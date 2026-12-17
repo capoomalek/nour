@@ -399,10 +399,9 @@ async function showReviewCard(el = VIEW()) {
       <div class="row" style="justify-content:center;margin-bottom:14px"><span class="ayah-ref">${k}</span><b>${esc(surahName(s))}</b>${c.lapses ? `<span class="tag">${c.lapses} ${T('oubli(s)','نسيان')}</span>` : ''}</div>
       ${prev ? `<div class="context">… ${esc(prev.split(' ').slice(-8).join(' '))}</div>` : `<div class="small muted">${T('Début de la sourate','بداية السورة')}</div>`}
       <div class="rec-text" id="hz" style="margin-top:14px"></div>
-      <div id="hz-rules"></div>
       ${recLegendHtml()}
       <p class="small muted" id="hz-help">${T('Appuie sur le micro et récite le verset de mémoire. Tu peux aussi le révéler sans micro.','اضغط على الميكروفون وسمّع الآية من حفظك، أو اكشفها دون ميكروفون.')}</p>
-      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="hz-actions">
+      <div class="dock"><div class="dock-rules" id="hz-rules"></div><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="hz-actions">
         <button class="btn" data-act="hHint">${ic('bulb')} ${T('Indice (1ʳᵉ lettre)','تلميح (الحرف الأول)')}</button>
         <button class="btn" data-act="hWord">${T('Mot suivant','الكلمة التالية')}</button>
         <button class="btn primary" data-act="hReveal">${ic('eye')} ${T('Révéler','اكشف')}</button>
@@ -413,6 +412,7 @@ async function showReviewCard(el = VIEW()) {
   micWarning(false);
   ENG.revealIdx = new Set();
   ENG.setWords(engWordsFrom(d.ayahs[a-1].raw, s, a), { ctx:{ s, a }, first: a === 1, onRender: drawReviewWords, onComplete: res => { H.res = res; revealReview(res); } });
+  requestAnimationFrame(() => fitToScreen($('#hz'), 40));
 }
 function revealReview(res) {
   H.revealed = true; drawReviewWords();
@@ -444,12 +444,11 @@ function renderLearn(el = VIEW()) {
       <div class="row wrap" style="justify-content:center;gap:6px;margin-bottom:18px">${levels.map((l, k) => `<button class="chip ${k===L.level?'on':''}" data-act="lLevel" data-l="${k}">${k+1}. ${l}</button>`).join('')}</div>
       <div class="row" style="justify-content:center;margin-bottom:6px"><span class="ayah-ref">${L.s}:${L.a}</span></div>
       <div class="rec-text" id="hz"></div>
-      <div id="hz-rules"></div>
       ${recLegendHtml()}
       ${S.showTr && ay.tr && L.level < 3 ? `<div class="translation" dir="auto" style="margin:14px auto 0">${esc(ay.tr)}</div>` : ''}
       <p class="small muted" style="margin-top:14px">${[T('Écoute le verset, puis lis-le à voix haute au micro en suivant le texte.','استمع إلى الآية، ثم اقرأها بصوت مسموع بالميكروفون متابعًا النص.'),T('Récite au micro en complétant les mots masqués.','سمّع بالميكروفون مكمِّلًا الكلمات المخفية.'),T('Récite en t\'aidant seulement de la première lettre de chaque mot.','سمّع مستعينًا بالحرف الأول من كل كلمة فقط.'),T('Récite entièrement de mémoire : les mots apparaissent quand tu les dis.','سمّع من حفظك كاملًا: تظهر الكلمات عند نطقها.')][L.level]}</p>
       <div id="hz-res"></div>
-      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts">
+      <div class="dock"><div class="dock-rules" id="hz-rules"></div><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts">
         <button class="btn" data-act="lListen">${ic('repeat')} ${T('Écouter ×3','استمع ×٣')}</button>
         <button class="btn" data-act="lRetry">${ic('repeat')} ${T('Recommencer','أعد')}</button>
         ${L.level > 0 ? `<button class="btn" data-act="lReveal">${ic(L.revealed?'eyeoff':'eye')} ${L.revealed?T('Masquer','أخفِ'):T('Vérifier','تحقق')}</button>` : ''}
@@ -463,22 +462,43 @@ function renderLearn(el = VIEW()) {
     L.res = res; L.revealed = true; drawLearnWords();
     $('#hz-res').innerHTML = `<div style="margin-top:12px">${resultSummary(res)}</div>${!res.err ? `<p class="small" style="color:var(--accent);margin-top:8px">${L.level < 3 ? T('Parfait ! Passe à l\'étape suivante.','ممتاز! انتقل إلى المرحلة التالية.') : T('Parfait, ce verset est su !','ممتاز، حفظتَ هذه الآية!')}</p>` : ''}`;
   } });
+  requestAnimationFrame(() => fitToScreen($('#hz'), 40));
 }
 
 /* ---------- révision en continu ---------- */
 const FLOW = { blocks:[], bi:0, res:null, show:false, grades:{}, total:0, done:0 };
-function buildBlocks(keys) {
+/* passages = versets consécutifs d'une même page du Mushaf (max 20) : une « page » s'affiche en entier */
+async function buildBlocks(keys) {
   const list = keys.map(k => k.split(':').map(Number)).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  const blocks = [];
-  for (const [s, a] of list) { const b = blocks[blocks.length - 1]; if (b && b.s === s && a === b.to + 1 && b.to - b.from < 14) b.to = a; else blocks.push({ s, from:a, to:a }); }
+  const blocks = []; const pages = {};
+  for (const s of [...new Set(list.map(x => x[0]))]) { try { const d = await api.surah(s); pages[s] = d.ayahs.map(a => a.page); } catch { pages[s] = []; } }
+  for (const [s, a] of list) {
+    const b = blocks[blocks.length - 1], pg = pages[s][a-1];
+    if (b && b.s === s && a === b.to + 1 && b.to - b.from < 19 && pg === b.page) b.to = a;
+    else blocks.push({ s, from:a, to:a, page:pg });
+  }
   return blocks;
 }
 async function hifzFlow(el) {
   const keys = Object.entries(P.srs).filter(([, c]) => c.due <= today()).map(([k]) => k);
-  Object.assign(FLOW, { blocks:buildBlocks(keys), bi:0, res:null, total:keys.length, done:0 });
-  el.innerHTML = `<div class="view-inner fade" style="max-width:980px" id="fz-stage"></div>`;
+  loading(el);
+  Object.assign(FLOW, { blocks: await buildBlocks(keys), bi:0, res:null, total:keys.length, done:0 });
+  el.innerHTML = `<div class="view-inner fade page-mode" style="max-width:980px" id="fz-stage"></div>`;
   showFlowBlock();
 }
+/* téléphone : ajuste la taille du texte pour que tout le passage tienne à l'écran, sans défilement */
+function fitToScreen(el, max = 34, min = 14) {
+  if (!el) return;
+  if (window.innerWidth > 820) { el.style.fontSize = ''; return; }
+  const v = VIEW(); if (v) v.scrollTop = 0;
+  const dock = document.querySelector('.dock');
+  const bottom = dock ? dock.getBoundingClientRect().top : window.innerHeight - 70;
+  const avail = bottom - el.getBoundingClientRect().top - 10;
+  let lo = min, hi = Math.min(max, S.quranSize), best = min;
+  for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; el.style.fontSize = mid + 'px'; if (el.scrollHeight <= avail) { best = mid; lo = mid; } else hi = mid; }
+  el.style.fontSize = best + 'px';
+}
+let _fitTimer; window.addEventListener('resize', () => { clearTimeout(_fitTimer); _fitTimer = setTimeout(() => ['#fz', '#hz', '#r-text'].forEach(id => { const e = document.querySelector(id); if (e) fitToScreen(e); }), 200); });
 function drawFlow() {
   const z = $('#fz'); if (!z) return;
   z.innerHTML = engWordsHtml(FLOW.show || FLOW.res ? 'none' : 'blind', !!FLOW.res);
@@ -501,10 +521,9 @@ async function showFlowBlock() {
       <div class="row wrap" style="justify-content:center;margin-bottom:10px"><b>${esc(surahName(b.s))}</b><span class="ayah-ref">${b.s}:${b.from}${b.to > b.from ? '–' + b.to : ''}</span><button class="chip" data-act="fzShow">${T('Afficher le texte','إظهار النص')}</button></div>
       ${prev ? `<div class="context">… ${esc(prev.split(' ').slice(-8).join(' '))}</div>` : `<div class="small muted">${T('Début de la sourate','بداية السورة')}</div>`}
       <div class="rec-text flow-box" id="fz"></div>
-      <div id="fz-rules"></div>
       ${recLegendHtml()}
       <div class="small muted" id="fz-status"></div>
-      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="fz-actions">
+      <div class="dock"><div class="dock-rules" id="fz-rules"></div><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="fz-actions">
         <button class="btn" data-act="fzHint">${ic('bulb')} ${T('Mot suivant','الكلمة التالية')}</button>
         <button class="btn" data-act="fzEnd">${ic('eye')} ${T('Terminer et noter','إنهاء وتقييم')}</button>
       </div>${micBtnHtml()}</div></div>
@@ -513,6 +532,7 @@ async function showFlowBlock() {
   micWarning(false);
   ENG.revealIdx = new Set();
   ENG.setWords(words, { ctx:{ s:b.s, a:b.from, flow:true }, keepOffset:true, onRender: drawFlow, onComplete: res => flowDone(res) });
+  requestAnimationFrame(() => fitToScreen($('#fz')));
 }
 function flowDone(res) {
   const b = FLOW.blocks[FLOW.bi]; FLOW.res = res; drawFlow();
@@ -562,12 +582,11 @@ async function viewRecite(el, args) {
     <div class="card" style="text-align:center;padding:30px 24px">
       <div class="row" style="justify-content:center;margin-bottom:10px"><span class="ayah-ref" id="r-ref"></span><b>${esc(surahName(s))}</b></div>
       <div class="rec-text" id="r-text"></div>
-      <div id="r-rules"></div>
       ${recLegendHtml()}
       <div class="heard" id="r-heard" style="margin-top:12px"></div>
       <div class="small muted" id="r-status">${T('Appuie sur le micro et commence à réciter. En cas de faute, un son retentit : redis le mot pour corriger, ou continue.','اضغط على الميكروفون وابدأ التلاوة. عند الخطأ يُسمع تنبيه: أعد الكلمة لتصحيحها، أو تابع.')}</div>
       <div id="r-last"></div>
-      <div class="dock"><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts">
+      <div class="dock"><div class="dock-rules" id="r-rules"></div><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts">
         <button class="btn sm" data-act="rListen">${ic('volume')} ${T('Écouter le verset','استمع إلى الآية')}</button>
         <button class="btn sm" data-act="rHint">${ic('bulb')} ${T('Mot suivant','الكلمة التالية')}</button>
         <button class="btn sm" data-act="rRetry">${ic('repeat')} ${T('Recommencer le verset','أعد الآية')}</button>
@@ -601,6 +620,7 @@ function loadRecAyah(keepOffset) {
     if (REC.a < REC.d.count && REC.auto) setTimeout(() => { if ($('#r-text') && REC.results[REC.results.length-1] === res) { REC.a++; loadRecAyah(true); } }, res.err ? 1600 : 800);
     else if (REC.a >= REC.d.count) { ENG.stop(); $('#r-status').textContent = T('Sourate terminée — bârak Allâhu fîk !','انتهت السورة — بارك الله فيك!'); }
   } });
+  requestAnimationFrame(() => fitToScreen($('#r-text'), 40));
 }
 function drawRecResults() {
   const T2 = REC.results.filter(r => !r.skipped); const tw = T2.reduce((x, r) => x + r.total, 0), to = T2.reduce((x, r) => x + r.ok + r.fixed, 0);

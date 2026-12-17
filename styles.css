@@ -452,3 +452,22 @@ details summary{list-style:none}
   .mobile-nav{height:calc(64px + env(safe-area-inset-bottom))}
 }
 .dock-heard:empty{display:none}
+
+/* ============ v8 : page fixe sur téléphone ============ */
+.dock-rules:empty{display:none}
+.dock-rules .next-rules{margin:0 0 8px}
+@media (max-width:820px){
+  .topbar .sub{display:none}
+  .topbar h1{font-size:17px}
+  .hifz-stage .legend-rec{display:none}
+  .hifz-stage .context{font-size:15px;margin:0}
+  .hifz-stage>.row:first-child{margin-bottom:6px!important}
+  .view-inner>.row:first-child .btn.ghost{padding:6px 8px}
+  .view-inner>.progress{margin-bottom:10px!important}
+  .rec-text{text-align:center;word-spacing:1px}
+  .rec-text .rw{padding:0 2px}
+  .dock-rules .next-rules{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+  .dock-rules .next-rules::-webkit-scrollbar{display:none}
+  .dock-rules .rule-chip{flex:none}
+  .dock-rules .tiny{display:none}
+}
