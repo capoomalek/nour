@@ -500,6 +500,17 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .main{height:100%;min-height:0}
 .sidebar{height:100%}
 .topbar{flex:none}
+
+/* ============ v10 : style « page » (façon Mushaf) + défilement automatique ============ */
+.flow-box{max-height:none!important;overflow:visible!important}
+.rec-text.style-page{background-image:linear-gradient(to bottom,transparent calc(100% - 1px),color-mix(in srgb,var(--muted) 30%,transparent) calc(100% - 1px));background-size:100% 1lh;background-repeat:repeat-y;background-origin:content-box;background-clip:content-box;padding:2px 6px}
+.rec-text.style-page .rw.hid::after{content:none}
+.rec-text.style-page .rw.hid{color:transparent;background:none}
+.rec-text.style-page .rw.hid.next::after{content:'';display:block;position:absolute;inset-inline:15%;bottom:.35em;top:auto;height:3px;border-radius:3px;background:var(--gold);box-shadow:none}
+.rec-text.style-page .rw.hid.hint::before{color:color-mix(in srgb,var(--muted) 70%,transparent)}
+.rec-text.style-page .end-mark{position:relative;z-index:1}
+.rec-text.style-page .rw.ok{animation:inkIn .35s ease-out}
+@keyframes inkIn{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body>
@@ -1970,7 +1981,7 @@ async function hifzReview(el) {
   showReviewCard(el);
 }
 function suggestGrade(res) { if (!res) return null; if (!res.err && !res.fixed && !res.hints) return 3; if (!res.err && res.hints <= 1) return 2; if (res.err <= Math.max(1, Math.round(res.total * 0.15))) return 1; return 0; }
-function drawReviewWords() { const z = $('#hz'); if (!z) return; setWordsHtml(z, engWordsHtml(H.revealed ? 'none' : (H.hintMode ? 'hint' : 'blind'), H.revealed) + endMark(+H.cur.split(':')[1])); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
+function drawReviewWords() { const z = $('#hz'); if (!z) return; setWordsHtml(z, engWordsHtml(H.revealed ? 'none' : (H.hintMode ? 'hint' : 'blind'), H.revealed) + endMark(+H.cur.split(':')[1])); followNext(z); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
 async function showReviewCard(el = VIEW()) {
   if (!H.queue.length) { if (ENG.active) ENG.stop(); el.innerHTML = `<div class="view-inner fade"><div class="card empty"><div class="big">🎉</div><div class="h2">${T('Révision terminée !','انتهت المراجعة!')}</div><p class="muted" style="margin:8px 0 18px">${H.total} ${T('verset(s) révisé(s). Qu\'Allah t\'en facilite la mémorisation.','آية روجعت. يسّر الله لك الحفظ.')}</p><button class="btn primary" data-act="go" data-href="#/hifz">${T('Retour','رجوع')}</button></div></div>`; return; }
   const k = H.queue[0]; const [s, a] = k.split(':').map(Number); H.cur = k; H.revealed = false; H.hintMode = false; H.res = null;
@@ -1985,7 +1996,7 @@ async function showReviewCard(el = VIEW()) {
     <div class="card hifz-stage">
       <div class="row" style="justify-content:center;margin-bottom:14px"><span class="ayah-ref">${k}</span><b>${esc(surahName(s))}</b>${c.lapses ? `<span class="tag">${c.lapses} ${T('oubli(s)','نسيان')}</span>` : ''}</div>
       ${prev ? `<div class="context">… ${esc(prev.split(' ').slice(-8).join(' '))}</div>` : `<div class="small muted">${T('Début de la sourate','بداية السورة')}</div>`}
-      <div class="rec-text" id="hz" style="margin-top:14px"></div>
+      <div class="rec-text ${hideStyleClass()}" id="hz" style="margin-top:14px"></div>
       ${recLegendHtml()}
       <p class="small muted" id="hz-help">${T('Appuie sur le micro et récite le verset de mémoire. Tu peux aussi le révéler sans micro.','اضغط على الميكروفون وسمّع الآية من حفظك، أو اكشفها دون ميكروفون.')}</p>
       <div class="dock"><div class="dock-rules" id="hz-rules"></div><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="hz-actions">
@@ -2018,7 +2029,7 @@ async function hifzLearn(el, s, from, to) {
   renderLearn(el);
 }
 function learnHide() { const L = H.learn; if (L.revealed || L.level === 0) return 'none'; if (L.level === 2) return 'hint'; if (L.level === 3) return 'blind'; const set = new Set(); ENG.words.forEach((w, i) => { if (((i * 31 + L.a * 7) % 5) < 2 || i === ENG.words.length - 1) set.add(i); }); return set; }
-function drawLearnWords() { const z = $('#hz'); if (!z) return; setWordsHtml(z, engWordsHtml(learnHide(), H.learn.revealed) + endMark(H.learn.a)); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
+function drawLearnWords() { const z = $('#hz'); if (!z) return; setWordsHtml(z, engWordsHtml(learnHide(), H.learn.revealed) + endMark(H.learn.a)); followNext(z); const nr = $('#hz-rules'); if (nr) nr.innerHTML = nextRulesHtml(); }
 function renderLearn(el = VIEW()) {
   const L = H.learn, ay = L.d.ayahs[L.a-1];
   const levels = [T('Lecture','القراءة'), T('Partiel','إخفاء جزئي'), T('Premières lettres','الحروف الأولى'), T('De mémoire','من الحفظ')];
@@ -2030,7 +2041,7 @@ function renderLearn(el = VIEW()) {
     <div class="card hifz-stage">
       <div class="row wrap" style="justify-content:center;gap:6px;margin-bottom:18px">${levels.map((l, k) => `<button class="chip ${k===L.level?'on':''}" data-act="lLevel" data-l="${k}">${k+1}. ${l}</button>`).join('')}</div>
       <div class="row" style="justify-content:center;margin-bottom:6px"><span class="ayah-ref">${L.s}:${L.a}</span></div>
-      <div class="rec-text" id="hz"></div>
+      <div class="rec-text ${hideStyleClass()}" id="hz"></div>
       ${recLegendHtml()}
       ${S.showTr && ay.tr && L.level < 3 ? `<div class="translation" dir="auto" style="margin:14px auto 0">${esc(ay.tr)}</div>` : ''}
       <p class="small muted" style="margin-top:14px">${[T('Écoute le verset, puis lis-le à voix haute au micro en suivant le texte.','استمع إلى الآية، ثم اقرأها بصوت مسموع بالميكروفون متابعًا النص.'),T('Récite au micro en complétant les mots masqués.','سمّع بالميكروفون مكمِّلًا الكلمات المخفية.'),T('Récite en t\'aidant seulement de la première lettre de chaque mot.','سمّع مستعينًا بالحرف الأول من كل كلمة فقط.'),T('Récite entièrement de mémoire : les mots apparaissent quand tu les dis.','سمّع من حفظك كاملًا: تظهر الكلمات عند نطقها.')][L.level]}</p>
@@ -2085,12 +2096,23 @@ function fitToScreen(el, max = 34, min = 14) {
   for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; el.style.fontSize = mid + 'px'; if (el.scrollHeight <= avail) { best = mid; lo = mid; } else hi = mid; }
   el.style.fontSize = best + 'px';
 }
+const hideStyleClass = () => (S.hideStyle || 'page') === 'pills' ? '' : 'style-page';
+/* défilement automatique : garde le mot attendu visible (au-dessus de la barre du micro) */
+function followNext(root) {
+  if (!root || !ENG.active) return;
+  const nx = root.querySelector('.rw.next'); if (!nx) return;
+  const v = VIEW(), vr = v.getBoundingClientRect(), r = nx.getBoundingClientRect();
+  const dock = document.querySelector('.dock');
+  const bottom = dock && getComputedStyle(dock).position === 'fixed' ? dock.getBoundingClientRect().top : vr.bottom;
+  const top = vr.top, h = bottom - top;
+  if (r.top < top + 16 || r.bottom > bottom - 16) v.scrollBy({ top: r.top - top - h * 0.3, behavior:'smooth' });
+}
 let _fitTimer; window.addEventListener('resize', () => { clearTimeout(_fitTimer); _fitTimer = setTimeout(() => ['#fz', '#hz', '#r-text'].forEach(id => { const e = document.querySelector(id); if (e) fitToScreen(e); }), 200); });
 function drawFlow() {
   const z = $('#fz'); if (!z) return;
   setWordsHtml(z, engWordsHtml(FLOW.show || FLOW.res ? 'none' : 'blind', !!FLOW.res));
   const nr = $('#fz-rules'); if (nr) nr.innerHTML = nextRulesHtml();
-  const nx = z.querySelector('.rw.next'); if (nx) { const zr = z.getBoundingClientRect(), r = nx.getBoundingClientRect(); if (r.top < zr.top || r.bottom > zr.bottom) z.scrollTop += r.top - zr.top - zr.height / 3; }
+  followNext(z);
   const st = $('#fz-status'); if (st) st.textContent = ENG.active ? T('J\'écoute… récite tout le passage sans t\'arrêter.','أستمع… سمّع المقطع كله دون توقف.') : T('Appuie sur le micro pour commencer.','اضغط على الميكروفون للبدء.');
 }
 async function showFlowBlock() {
@@ -2107,7 +2129,7 @@ async function showFlowBlock() {
     <div class="card hifz-stage">
       <div class="row wrap" style="justify-content:center;margin-bottom:10px"><b>${esc(surahName(b.s))}</b><span class="ayah-ref">${b.s}:${b.from}${b.to > b.from ? '–' + b.to : ''}</span><button class="chip" data-act="fzShow">${T('Afficher le texte','إظهار النص')}</button></div>
       ${prev ? `<div class="context">… ${esc(prev.split(' ').slice(-8).join(' '))}</div>` : `<div class="small muted">${T('Début de la sourate','بداية السورة')}</div>`}
-      <div class="rec-text flow-box" id="fz"></div>
+      <div class="rec-text flow-box ${hideStyleClass()}" id="fz"></div>
       ${recLegendHtml()}
       <div class="small muted" id="fz-status"></div>
       <div class="dock"><div class="dock-rules" id="fz-rules"></div><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="fz-actions">
@@ -2168,7 +2190,7 @@ async function viewRecite(el, args) {
     </div>
     <div class="card" style="text-align:center;padding:30px 24px">
       <div class="row" style="justify-content:center;margin-bottom:10px"><span class="ayah-ref" id="r-ref"></span><b>${esc(surahName(s))}</b></div>
-      <div class="rec-text" id="r-text"></div>
+      <div class="rec-text ${hideStyleClass()}" id="r-text"></div>
       ${recLegendHtml()}
       <div class="heard" id="r-heard" style="margin-top:12px"></div>
       <div class="small muted" id="r-status">${T('Appuie sur le micro et commence à réciter. En cas de faute, un son retentit : redis le mot pour corriger, ou continue.','اضغط على الميكروفون وابدأ التلاوة. عند الخطأ يُسمع تنبيه: أعد الكلمة لتصحيحها، أو تابع.')}</div>
@@ -2190,7 +2212,7 @@ async function viewRecite(el, args) {
 }
 function drawRec() {
   const t = $('#r-text'); if (!t) return;
-  setWordsHtml(t, engWordsHtml(REC.blind ? 'blind' : 'none') + endMark(REC.a));
+  setWordsHtml(t, engWordsHtml(REC.blind ? 'blind' : 'none') + endMark(REC.a)); followNext(t);
   $('#r-rules').innerHTML = nextRulesHtml();
   $('#r-heard').textContent = ENG.active ? (ENG.lastHeard || '') : '';
   $('#r-status').textContent = ENG.active ? T('J\'écoute… récite à ton rythme.','أستمع… اقرأ على مهل.') : T('Micro en pause. Appuie pour reprendre.','الميكروفون متوقف. اضغط للمتابعة.');
@@ -2262,6 +2284,7 @@ function openSettings() {
     <div class="h3" style="margin:18px 0 4px">${T('Récitation au micro','التسميع بالميكروفون')}</div>
     <div class="setting-row"><div><b>${T('Sons (faute, correction, réussite)','الأصوات (خطأ، تصحيح، نجاح)')}</b></div><button class="toggle ${S.sounds?'on':''}" data-act="stToggle" data-key="sounds"></button></div>
     <div class="setting-row"><div><b>${T('Enregistrer ma voix pour comparer','تسجيل صوتي للمقارنة')}</b><div class="small muted">${T('Reste sur ton appareil','يبقى على جهازك')}</div></div><button class="toggle ${S.record?'on':''}" data-act="stToggle" data-key="record"></button></div>
+    <div class="setting-row"><div><b>${T('Affichage des mots cachés','عرض الكلمات المخفية')}</b><div class="small muted">${T('Page : les mots apparaissent sur des lignes, comme dans un Mushaf','الصفحة: تظهر الكلمات على أسطر كالمصحف')}</div></div><select class="select" id="st-hide">${opt('page', S.hideStyle || 'page', T('Page (style Mushaf)','صفحة (نمط المصحف)'))}${opt('pills', S.hideStyle || 'page', T('Pastilles','أقراص'))}</select></div>
     <div class="setting-row"><div><b>${T('Corrections apprises','التصحيحات المحفوظة')}</b><div class="small muted">${Object.keys(P.aliases || {}).length} ${T('mot(s) où tu as indiqué « ce n\'est pas une faute »','كلمة أشرتَ فيها إلى «ليس هذا خطأً»')}</div></div><button class="btn sm" data-act="clearAliases">${T('Réinitialiser','إعادة الضبط')}</button></div>
     <div class="setting-row"><div><b>${T('Exigence','درجة التدقيق')}</b><div class="small muted">${T('Souple = tolère les approximations de la reconnaissance vocale','المرن = يتسامح مع أخطاء التعرف الصوتي')}</div></div><select class="select" id="st-tol">${opt('strict',S.tolerance,T('Stricte','صارمة'))}${opt('normal',S.tolerance,T('Normale','عادية'))}${opt('souple',S.tolerance,T('Souple','مرنة'))}</select></div>
     <div class="h3" style="margin:18px 0 4px">${T('Lecture','القراءة')}</div>
@@ -2283,6 +2306,7 @@ function openSettings() {
     fillReciterSelects();
     $('#st-tr', bg).onchange = e => { S.translation = e.target.value; saveS(); route(); };
     $('#st-tol', bg).onchange = e => { S.tolerance = e.target.value; saveS(); };
+    $('#st-hide', bg).onchange = e => { S.hideStyle = e.target.value; saveS(); $$('.rec-text').forEach(x => { x.classList.toggle('style-page', S.hideStyle !== 'pills'); }); };
     $('#st-wbw', bg).onchange = async e => { try { const m = normalizeWbwFr(JSON.parse(await e.target.files[0].text())); const n = Object.keys(m).length; if (!n) throw 0; await idb.set('wbwfr', m); mem.set('wbwfr', Promise.resolve(m)); toast(T(`${n} versets importés`,`تم استيراد ${n} آية`)); } catch { toast(T('Fichier invalide','ملف غير صالح')); } };
     $('#st-import', bg).onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); if (j.settings) Object.assign(S, j.settings); if (j.progress) Object.assign(P, j.progress); saveS(); saveP(); toast(T('Données importées','تم الاستيراد')); bg.remove(); applyTheme(); translateShell(); route(); } catch { toast(T('Fichier invalide','ملف غير صالح')); } };
   });
