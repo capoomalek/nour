@@ -50,4 +50,4 @@ GitHub Pages sur un dépôt **privé** demande un compte GitHub Pro ; sinon, ren
 
 ## Hifz : objectif quotidien et flashcards
 - **Objectif quotidien** : page de départ, sens (vers la fin ou vers le début, ex. Juz ʿAmma), rythme (½ à 20 pages par jour). Chaque jour, la portion est préparée, apprise par morceaux de 8 versets maximum, puis mise en révision. Série de jours, historique sur 14 jours, date de fin estimée, bonus « apprendre la suite ». Les pages déjà connues peuvent être ajoutées aux révisions, réparties sur deux semaines.
-- **Flashcards** (répétition espacée propre) : suite du verset, verset suivant, situer le verset, début de page, sens du verset. Les cartes sont créées à partir des versets du programme, avec un nombre de nouvelles cartes par jour réglable.
+- **Cartes de récitation** (répétition espacée propre) : la carte donne un début (premiers mots du verset, verset précédent, ou numéro de page) et on complète à voix haute ; le micro vérifie mot à mot et propose une note. Types et nouvelles cartes par jour réglables.

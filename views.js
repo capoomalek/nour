@@ -36,7 +36,7 @@ async function viewHome(el) {
   else plan.push({ ic:'target', c:'var(--accent)', t:T('Fixe-toi un objectif quotidien','حدّد هدفًا يوميًا'), d:T('Par exemple 1 ou 2 pages par jour','مثلًا صفحة أو صفحتان يوميًا'), done:false, act:'goalSet', opt:true });
   if (total) plan.push({ ic:'mic', c:'#6aa8ff', t:T('Réviser au micro','التسميع'), d: due ? T(`${due} verset${due > 1 ? 's' : ''} à réciter`, `${due} آية للتسميع`) : T('Tout est à jour','كل شيء محدَّث'), done:!due, href:'#/hifz/flow' });
   const fc = fcSession(); const fcn = fc.due.length + fc.fresh;
-  if (fc.pool.length) plan.push({ ic:'layers', c:'var(--gold)', t:T('Flashcards','البطاقات'), d: fcn ? T(`${fcn} carte${fcn > 1 ? 's' : ''}`, `${fcn} بطاقة`) : T('Toutes vues','رُوجعت كلها'), done:!fcn, href:'#/hifz/cards' });
+  if (fc.pool.length) plan.push({ ic:'layers', c:'var(--gold)', t:T('Cartes de récitation','بطاقات التسميع'), d: fcn ? T(`${fcn} carte${fcn > 1 ? 's' : ''} à compléter au micro`, `${fcn} بطاقة للتسميع`) : T('Toutes faites','أُنجزت كلها'), done:!fcn, href:'#/hifz/cards' });
   const tjd = Object.values(P.tjProg || {}).filter(v => v.due <= today()).length;
   if (Object.keys(P.tjProg || {}).length) plan.push({ ic:'award', c:'#c77dff', t:T('Révision tajweed (IA)','مراجعة التجويد'), d: tjd ? T(`${tjd} verset${tjd > 1 ? 's' : ''}`, `${tjd} آية`) : T('À jour','محدَّث'), done:!tjd, href:'#/tajia/review' });
   const nextL = LESSONS.find(l => !P.lessonsDone.includes(l.id));

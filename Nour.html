@@ -817,6 +817,12 @@ details.honest p{margin-top:10px}
 @media (max-width:900px){ .lesson-list{align-items:center} .lesson-btn{height:auto;min-height:0} }
 @media (max-width:900px){ .lesson-list>.card{order:-1;flex:none;width:120px;padding:10px 12px!important;margin:0!important} }
 @media (max-width:900px){ .lesson-list>.card{display:none} }
+/* cartes de récitation (au micro) */
+.fc-voice{text-align:center}
+.fc-voice.new{border-color:color-mix(in srgb,var(--gold) 45%,var(--border))}
+.fc-voice .fc-type{margin-bottom:4px}
+.fc-prompt{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:8px}
+.fc-prompt .fc-q{font-size:calc(var(--quran-size)*.85);color:var(--muted);max-height:30vh}
 </style>
 </head>
 <body>
@@ -2517,7 +2523,7 @@ async function viewHome(el) {
   else plan.push({ ic:'target', c:'var(--accent)', t:T('Fixe-toi un objectif quotidien','حدّد هدفًا يوميًا'), d:T('Par exemple 1 ou 2 pages par jour','مثلًا صفحة أو صفحتان يوميًا'), done:false, act:'goalSet', opt:true });
   if (total) plan.push({ ic:'mic', c:'#6aa8ff', t:T('Réviser au micro','التسميع'), d: due ? T(`${due} verset${due > 1 ? 's' : ''} à réciter`, `${due} آية للتسميع`) : T('Tout est à jour','كل شيء محدَّث'), done:!due, href:'#/hifz/flow' });
   const fc = fcSession(); const fcn = fc.due.length + fc.fresh;
-  if (fc.pool.length) plan.push({ ic:'layers', c:'var(--gold)', t:T('Flashcards','البطاقات'), d: fcn ? T(`${fcn} carte${fcn > 1 ? 's' : ''}`, `${fcn} بطاقة`) : T('Toutes vues','رُوجعت كلها'), done:!fcn, href:'#/hifz/cards' });
+  if (fc.pool.length) plan.push({ ic:'layers', c:'var(--gold)', t:T('Cartes de récitation','بطاقات التسميع'), d: fcn ? T(`${fcn} carte${fcn > 1 ? 's' : ''} à compléter au micro`, `${fcn} بطاقة للتسميع`) : T('Toutes faites','أُنجزت كلها'), done:!fcn, href:'#/hifz/cards' });
   const tjd = Object.values(P.tjProg || {}).filter(v => v.due <= today()).length;
   if (Object.keys(P.tjProg || {}).length) plan.push({ ic:'award', c:'#c77dff', t:T('Révision tajweed (IA)','مراجعة التجويد'), d: tjd ? T(`${tjd} verset${tjd > 1 ? 's' : ''}`, `${tjd} آية`) : T('À jour','محدَّث'), done:!tjd, href:'#/tajia/review' });
   const nextL = LESSONS.find(l => !P.lessonsDone.includes(l.id));
@@ -3732,7 +3738,7 @@ Object.assign(ACT, {
   muCopy: async t => { closePop(); const [s, a] = t.dataset.ref.split(':').map(Number); try { const d = await api.surah(s), ay = d.ayahs[a - 1]; const txt = engWordsFrom(ay.raw, s, a).map(w => w.t).join(' '); await navigator.clipboard.writeText(`${txt}\n${ay.tr || ''}\n— ${surahName(s)} ${s}:${a}`); toast(T('Verset copié','نُسخت الآية')); } catch { toast(T('Copie impossible','تعذّر النسخ')); } },
 });
 
-/* ================= HIFZ : objectif quotidien d'apprentissage + flashcards ================= */
+/* ================= HIFZ : objectif quotidien d'apprentissage + cartes de récitation ================= */
 /* unités = demi-pages du Mushaf de Médine (0 = 1re moitié de la page 1 … 1207 = 2de moitié de la page 604) */
 const GOAL_MAX_U = 1207;
 function pageRefs(p) {
@@ -3792,10 +3798,10 @@ const fmtDate = ds => new Date(ds + 'T12:00:00').toLocaleDateString(S.lang === '
 function hifzGoalHtml() {
   const g = P.goal;
   if (!g) return `<div class="card goal-card goal-empty"><div class="goal-ic">🎯</div><div style="flex:1;min-width:220px"><div class="h3">${T('Objectif quotidien d\'apprentissage','هدف الحفظ اليومي')}</div>
-    <p class="small muted" style="margin-top:6px">${T('Choisis la page où tu commences à apprendre (par exemple juste après ce que tu révises déjà) et ton rythme, par exemple 2 pages par jour. Chaque jour, Nour te prépare ta portion, te guide pour l\'apprendre, puis la met en révision et en flashcards.','اختر الصفحة التي تبدأ منها الحفظ (مثلًا بعد ما تراجعه) وإيقاعك، مثلًا صفحتين يوميًا. كل يوم يحضّر لك نور حصّتك ويرشدك لحفظها ثم يضعها في المراجعة والبطاقات.')}</p></div>
+    <p class="small muted" style="margin-top:6px">${T('Choisis la page où tu commences à apprendre (par exemple juste après ce que tu révises déjà) et ton rythme, par exemple 2 pages par jour. Chaque jour, Nour te prépare ta portion, te guide pour l\'apprendre, puis la met en révision et dans tes cartes de récitation.','اختر الصفحة التي تبدأ منها الحفظ (مثلًا بعد ما تراجعه) وإيقاعك، مثلًا صفحتين يوميًا. كل يوم يحضّر لك نور حصّتك ويرشدك لحفظها ثم يضعها في المراجعة والبطاقات.')}</p></div>
     <button class="btn primary" data-act="goalSet">${ic('target')} ${T('Définir mon objectif','حدّد هدفي')}</button></div>`;
   const t = goalToday();
-  if (t.finished) return `<div class="card goal-card"><div class="goal-ic">🏆</div><div style="flex:1"><div class="h3">${T('Objectif terminé, mâ shâ\' Allâh !','اكتمل الهدف، ما شاء الله!')}</div><p class="small muted">${T('Tu as parcouru toute la portion prévue. Continue de réviser en flashcards et au micro.','أتممت الحصّة المقررة. واصل المراجعة بالبطاقات والميكروفون.')}</p></div><button class="btn" data-act="goalSet">${ic('target')} ${T('Nouvel objectif','هدف جديد')}</button></div>`;
+  if (t.finished) return `<div class="card goal-card"><div class="goal-ic">🏆</div><div style="flex:1"><div class="h3">${T('Objectif terminé, mâ shâ\' Allâh !','اكتمل الهدف، ما شاء الله!')}</div><p class="small muted">${T('Tu as parcouru toute la portion prévue. Continue de réviser au micro et avec tes cartes de récitation.','أتممت الحصّة المقررة. واصل المراجعة بالبطاقات والميكروفون.')}</p></div><button class="btn" data-act="goalSet">${ic('target')} ${T('Nouvel objectif','هدف جديد')}</button></div>`;
   const pct = t.total ? Math.round(t.learned / t.total * 100) : 0, st = goalStreak(), eta = goalEta(g);
   const p0 = (t.u0 >> 1) + 1;
   const hist = Array.from({ length:14 }, (_, i) => { const d = addDays(today(), i - 13); const x = g.days[d]; return `<i class="${x?.done ? 'ok' : x ? 'part' : ''} ${d === today() ? 'td' : ''}" title="${d}"></i>`; }).join('');
@@ -3836,7 +3842,7 @@ function goalSheet() {
     <div class="row" style="margin-top:8px"><span class="small muted">${T('Autre','غير ذلك')}</span><input class="input" id="gs-n" type="number" min="0.5" max="20" step="0.5" value="${g.pages}" style="width:96px"><span class="small muted">${T('pages / jour','صفحات / يوم')}</span></div>
     <div class="goal-est" id="gs-est"></div>
     <label class="mu-lab">${T('Ce que je connais déjà (facultatif)','ما أحفظه مسبقًا (اختياري)')}</label>
-    <p class="tiny muted" style="margin-bottom:8px">${T('Ces pages seront ajoutées à tes révisions et à tes flashcards, réparties sur deux semaines pour ne pas tout avoir le même jour.','ستُضاف هذه الصفحات إلى مراجعتك وبطاقاتك موزّعةً على أسبوعين.')}</p>
+    <p class="tiny muted" style="margin-bottom:8px">${T('Ces pages seront ajoutées à tes révisions et à tes cartes de récitation, réparties sur deux semaines pour ne pas tout avoir le même jour.','ستُضاف هذه الصفحات إلى مراجعتك وبطاقاتك موزّعةً على أسبوعين.')}</p>
     <div class="row"><span class="small muted">${T('de la page','من الصفحة')}</span><input class="input" id="gs-k0" type="number" min="1" max="604" placeholder="—" style="width:84px"><span class="small muted">${T('à','إلى')}</span><input class="input" id="gs-k1" type="number" min="1" max="604" placeholder="—" style="width:84px"></div>
     <button class="btn primary" id="gs-save" style="width:100%;margin-top:20px">${ic('check')} ${T('Enregistrer mon objectif','احفظ هدفي')}</button>
     ${P.goal ? `<button class="btn ghost" data-act="goalDel" style="width:100%;margin-top:8px;color:var(--danger)">${T('Supprimer l\'objectif','حذف الهدف')}</button>` : ''}`,
@@ -3901,30 +3907,25 @@ function goalDoneView(el, t) {
     <div class="big">🎉</div><div class="h2">${T('Objectif du jour atteint !','تحقق هدف اليوم!')}</div>
     <p class="muted" style="margin:8px 0 4px">${unitsLabel(t.u0, t.u1)} · ${t.total} ${T('versets','آية')}</p><p class="small muted" dir="auto">${refsLabel(t.refs)}</p>
     ${goalStreak() > 1 ? `<p style="margin-top:10px">🔥 ${goalStreak()} ${T('jours d\'affilée','أيام متتالية')}</p>` : ''}
-    <p class="small muted" style="margin:14px 0 18px">${T('Ces versets sont maintenant dans tes révisions. Pour bien les ancrer, passe-les en flashcards.','هذه الآيات الآن في مراجعتك. لتثبيتها راجعها بالبطاقات.')}</p>
-    <div class="row wrap" style="justify-content:center"><button class="btn primary" data-act="go" data-href="#/hifz/cards">🃏 ${T('Flashcards','البطاقات')}${fresh ? ' · ' + fresh : ''}</button><button class="btn" data-act="goalBonus">${ic('plus')} ${T('Apprendre la suite (bonus)','احفظ المزيد')}</button><button class="btn ghost" data-act="go" data-href="#/hifz">${T('Retour','رجوع')}</button></div>
+    <p class="small muted" style="margin:14px 0 18px">${T('Ces versets sont maintenant dans tes révisions. Pour bien les ancrer, récite-les avec les cartes de récitation.','هذه الآيات الآن في مراجعتك. لتثبيتها راجعها بالبطاقات.')}</p>
+    <div class="row wrap" style="justify-content:center"><button class="btn primary" data-act="go" data-href="#/hifz/cards">${ic('mic')} ${T('Cartes de récitation','بطاقات التسميع')}${fresh ? ' · ' + fresh : ''}</button><button class="btn" data-act="goalBonus">${ic('plus')} ${T('Apprendre la suite (bonus)','احفظ المزيد')}</button><button class="btn ghost" data-act="go" data-href="#/hifz">${T('Retour','رجوع')}</button></div>
   </div></div>`;
 }
 
-/* ================= FLASHCARDS ================= */
+/* ================= CARTES DE RÉCITATION : on voit le début, on complète à voix haute ================= */
 const FC_TYPES = {
-  suite: { fr:'Suite du verset', ar:'تكملة الآية', q:['Comment continue ce verset ?','كيف تُكمل هذه الآية؟'] },
-  next:  { fr:'Verset suivant', ar:'الآية التالية', q:['Quel est le verset suivant ?','ما الآية التالية؟'] },
-  where: { fr:'Situer le verset', ar:'موضع الآية', q:['De quelle sourate ? Quel verset ?','من أي سورة؟ وأي آية؟'] },
-  page:  { fr:'Début de page', ar:'بداية الصفحة', q:['Comment commence cette page ?','بماذا تبدأ هذه الصفحة؟'] },
-  sens:  { fr:'Sens du verset', ar:'معنى الآية', q:['Que signifie ce verset ?','ما معنى هذه الآية؟'] },
+  suite: { fr:'Compléter le verset', ar:'أكمل الآية', q:['Complète le verset à voix haute','أكمل الآية بصوتك'] },
+  next:  { fr:'Verset suivant', ar:'الآية التالية', q:['Récite le verset qui suit','سمّع الآية التالية'] },
+  page:  { fr:'Début de page', ar:'بداية الصفحة', q:['Récite le premier verset de cette page','سمّع أول آية في هذه الصفحة'] },
 };
-const fcTypes = () => (S.fcTypes && S.fcTypes.length ? S.fcTypes : ['suite','next','where','page']);
+const fcTypes = () => { const t = (S.fcTypes || []).filter(k => FC_TYPES[k]); return t.length ? t : ['suite','next','page']; };
 function fcPool() {
-  const types = new Set(fcTypes()), out = [];
+  const types = new Set(fcTypes()), out = [], pages = new Set();
   const keys = Object.keys(P.srs).map(k => k.split(':').map(Number)).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  const pages = new Set();
   for (const [s, a] of keys) {
     const k = `${s}:${a}`;
     if (types.has('suite')) out.push('suite|' + k);
     if (types.has('next') && P.srs[`${s}:${a + 1}`]) out.push('next|' + k);
-    if (types.has('where')) out.push('where|' + k);
-    if (types.has('sens')) out.push('sens|' + k);
     if (types.has('page')) { const p = pageOf(s, a); const [ps, pa] = PAGE_START[p - 1]; if (ps === s && pa === a) pages.add(p); }
   }
   pages.forEach(p => out.push('page|' + p));
@@ -3934,7 +3935,7 @@ function fcSession() {
   P.fc = P.fc || {};
   const pool = fcPool();
   const due = pool.filter(id => P.fc[id] && P.fc[id].due <= today());
-  const newToday = Object.values(P.fc).filter(c => c.added === today()).length;
+  const newToday = Object.entries(P.fc).filter(([id, c]) => c.added === today() && FC_TYPES[id.split('|')[0]]).length;
   const quota = Math.max(0, (S.fcNew || 20) - newToday);
   const freshAll = pool.filter(id => !P.fc[id]);
   return { due, fresh: Math.min(quota, freshAll.length), freshAll, pool };
@@ -3942,71 +3943,94 @@ function fcSession() {
 function hifzCardsHtml() {
   const f = fcSession(), types = fcTypes();
   const n = f.due.length + f.fresh;
-  return `<div class="card fc-dash"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="h3">🃏 ${T('Flashcards','البطاقات')}</div>
-      <div class="small muted" style="margin-top:4px">${T('Révise ce que tu as appris : retourne la carte, vérifie, note-toi. Les cartes reviennent au bon moment (répétition espacée).','راجع ما حفظته: اقلب البطاقة وتحقق وقيّم نفسك. تعود البطاقات في الوقت المناسب (التكرار المتباعد).')}</div></div>
+  return `<div class="card fc-dash"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="h3">🎙️ ${T('Cartes de récitation','بطاقات التسميع')}</div>
+      <div class="small muted" style="margin-top:4px">${T('La carte te donne le début (d\'un verset, du verset précédent ou d\'une page) : tu complètes à voix haute, le micro vérifie. Les cartes reviennent au bon moment.','تعطيك البطاقة البداية (آية أو الآية السابقة أو صفحة) فتكمل بصوتك ويتحقق الميكروفون. تعود البطاقات في الوقت المناسب.')}</div></div>
     <div class="row" style="gap:14px"><div class="fc-num"><b style="color:#6aa8ff">${f.due.length}</b><span class="tiny muted">${T('à revoir','للمراجعة')}</span></div><div class="fc-num"><b style="color:var(--gold)">${f.fresh}</b><span class="tiny muted">${T('nouvelles','جديدة')}</span></div></div></div>
     <div class="row wrap" style="margin:14px 0 4px;gap:6px">${Object.entries(FC_TYPES).map(([k, t]) => `<button class="chip ${types.includes(k) ? 'on' : ''}" data-act="fcType" data-k="${k}">${S.lang === 'ar' ? t.ar : t.fr}</button>`).join('')}</div>
     <div class="row wrap" style="margin-top:12px;justify-content:space-between">
-      <button class="btn primary" data-act="go" data-href="#/hifz/cards" ${n ? '' : 'disabled'}>🃏 ${T('Réviser','راجع')}${n ? ' · ' + n : ''}</button>
+      <button class="btn primary" data-act="go" data-href="#/hifz/cards" ${n ? '' : 'disabled'}>${ic('mic')} ${T('Commencer','ابدأ')}${n ? ' · ' + n : ''}</button>
       <label class="small muted row" style="gap:6px">${T('Nouvelles cartes / jour','بطاقات جديدة / يوم')}<select class="select" id="fc-new" style="padding:6px 8px">${[10, 20, 30, 50, 100].map(x => `<option ${x === (S.fcNew || 20) ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
     ${!f.pool.length ? `<p class="tiny muted" style="margin-top:8px">${T('Les cartes sont créées à partir des versets de ton programme : apprends ou ajoute des versets pour en avoir.','تُنشأ البطاقات من آيات برنامجك: احفظ أو أضف آيات لتظهر.')}</p>` : ''}
   </div>`;
 }
-const FC = { queue:[], cur:null, flipped:false, done:0, total:0, stats:[0, 0, 0, 0] };
+const FC = { queue:[], cur:null, done:0, total:0, stats:[0, 0, 0, 0], revealed:false, hintMode:false, res:null, endA:0, ref:'' };
 async function hifzCards(el) {
   const f = fcSession();
   FC.queue = [...shuffle(f.due), ...shuffle(f.freshAll).slice(0, f.fresh)];
   FC.done = 0; FC.total = FC.queue.length; FC.stats = [0, 0, 0, 0];
-  if (!FC.total) { el.innerHTML = `<div class="view-inner fade"><div class="card empty"><div class="big">🃏</div><div class="h3">${T('Aucune carte pour aujourd\'hui','لا بطاقات اليوم')}</div><p class="muted" style="margin:8px 0 16px">${T('Tout est à jour. Reviens demain, ou apprends de nouveaux versets.','كل شيء محدَّث. عد غدًا أو احفظ آيات جديدة.')}</p><button class="btn primary" data-act="go" data-href="#/hifz">${T('Retour','رجوع')}</button></div></div>`; return; }
-  el.innerHTML = `<div class="view-inner fade fc-wrap" id="fc-stage"></div>`;
+  if (!FC.total) { el.innerHTML = `<div class="view-inner fade"><div class="card empty"><div class="big">🎙️</div><div class="h3">${T('Aucune carte pour aujourd\'hui','لا بطاقات اليوم')}</div><p class="muted" style="margin:8px 0 16px">${T('Tout est à jour. Reviens demain, ou apprends de nouveaux versets.','كل شيء محدَّث. عد غدًا أو احفظ آيات جديدة.')}</p><button class="btn primary" data-act="go" data-href="#/hifz">${T('Retour','رجوع')}</button></div></div>`; return; }
+  el.innerHTML = `<div class="view-inner fade" style="max-width:920px" id="fc-stage"></div>`;
   fcShow();
 }
-const fcText = (raw, s, a, opts = {}) => { let w = engWordsFrom(raw, s, a); if (opts.first) w = w.slice(0, opts.first); return w.map(x => `<span class="w">${x.segs.map(p => p.r && S.tajweed && isHafs() ? `<span class="tj-${p.r}">${esc(p.t)}</span>` : esc(p.t)).join('')}</span>`).join(' '); };
+const fcPlain = (raw, s, a, n) => { let w = engWordsFrom(raw, s, a); if (n) w = w.slice(-n); return w.map(x => esc(x.t)).join(' '); };
+function fcDraw() {
+  const z = $('#fc-z'); if (!z) return;
+  setWordsHtml(z, engWordsHtml(FC.revealed ? 'none' : (FC.hintMode ? 'hint' : 'blind'), FC.revealed) + endMark(FC.endA));
+  followNext(z); const nr = $('#fc-rules'); if (nr) nr.innerHTML = nextRulesHtml();
+}
 async function fcShow() {
   const st = $('#fc-stage'); if (!st) return;
-  if (!FC.queue.length) return fcEnd(st);
-  const id = FC.cur = FC.queue[0]; FC.flipped = false;
+  if (!FC.queue.length) { if (ENG.active) ENG.stop(); return fcEnd(st); }
+  const id = FC.cur = FC.queue[0]; FC.revealed = false; FC.hintMode = false; FC.res = null;
   const [type, key] = id.split('|');
-  let front = '', back = '', ref = key;
+  let s, a, prompt = '', given = 0;
   try {
     if (type === 'page') {
-      const p = +key, [s, a] = PAGE_START[p - 1], d = await api.surah(s), ay = d.ayahs[a - 1]; ref = `${s}:${a}`;
-      front = `<div class="fc-big">${T('Page','الصفحة')} ${p}</div><div class="small muted">${T('Juz','الجزء')} ${ay.juz}</div>`;
-      back = `<div class="fc-q">${fcText(ay.raw, s, a)} ${endMark(a)}</div><div class="fc-ref">${esc(surahName(s))} ${ref}</div>`;
+      const p = +key; [s, a] = PAGE_START[p - 1];
+      const d = await api.surah(s); FC.words = engWordsFrom(d.ayahs[a - 1].raw, s, a);
+      prompt = `<div class="fc-big">${T('Page','الصفحة')} ${p}</div><div class="small muted">${T('Juz','الجزء')} ${d.ayahs[a - 1].juz}${a === 1 ? ' · ' + T('début de','بداية') + ' ' + esc(surahName(s)) : ''}</div>`;
     } else {
-      const [s, a] = key.split(':').map(Number), d = await api.surah(s), ay = d.ayahs[a - 1];
-      const nw = engWordsFrom(ay.raw, s, a).length;
-      const refHtml = `<div class="fc-ref">${esc(surahName(s))} ${key}</div>`;
-      if (type === 'suite') {
-        front = refHtml + `<div class="fc-q">${fcText(ay.raw, s, a, { first: Math.min(3, Math.max(1, Math.floor(nw / 3))) })} <span class="faint">…</span></div>`;
-        back = `<div class="fc-q">${fcText(ay.raw, s, a)} ${endMark(a)}</div>` + refHtml;
-      } else if (type === 'next') {
-        const nx = d.ayahs[a]; ref = `${s}:${a + 1}`;
-        front = refHtml + `<div class="fc-q">${fcText(ay.raw, s, a)} ${endMark(a)}</div>`;
-        back = `<div class="fc-q">${fcText(nx.raw, s, a + 1)} ${endMark(a + 1)}</div><div class="fc-ref">${esc(surahName(s))} ${s}:${a + 1}</div>`;
-      } else if (type === 'where') {
-        front = `<div class="fc-q">${fcText(ay.raw, s, a)}</div>`;
-        back = `<div class="fc-big">${esc(surahName(s))}</div><div class="fc-ans">${T('Sourate','سورة')} ${s} · ${T('verset','آية')} ${a} · ${T('page','صفحة')} ${pageOf(s, a)} · ${T('juz','جزء')} ${ay.juz}</div><div class="fc-q sm">${fcText(ay.raw, s, a)} ${endMark(a)}</div>`;
-      } else if (type === 'sens') {
-        front = refHtml + `<div class="fc-q">${fcText(ay.raw, s, a)} ${endMark(a)}</div>`;
-        back = ay.tr ? `<div class="fc-tr" dir="auto">${esc(ay.tr)}</div>${refHtml}` : `<div class="muted">${T('Choisis une traduction dans les réglages.','اختر ترجمة في الإعدادات.')}</div>`;
+      const [s0, a0] = key.split(':').map(Number); const d = await api.surah(s0);
+      if (type === 'next') {
+        s = s0; a = a0 + 1; FC.words = engWordsFrom(d.ayahs[a - 1].raw, s, a);
+        prompt = `<div class="fc-ref">${esc(surahName(s0))} ${key}</div><div class="fc-q">${fcPlain(d.ayahs[a0 - 1].raw, s0, a0)} ${endMark(a0)}</div>`;
+      } else {
+        s = s0; a = a0; FC.words = engWordsFrom(d.ayahs[a - 1].raw, s, a);
+        const nw = FC.words.length; given = nw <= 2 ? 1 : Math.min(4, Math.max(1, Math.round(nw / 4)));
+        prompt = `<div class="fc-ref">${esc(surahName(s))} ${key}</div>` + (a > 1 ? `<div class="context">… ${fcPlain(d.ayahs[a - 2].raw, s, a - 1, 6)}</div>` : '');
       }
     }
   } catch (e) { st.innerHTML = errorBox(e); return; }
-  const c = P.fc[id], fake = c || { ef:2.5, int:0, reps:0 };
-  const lbl = g => g === 0 ? T('dans quelques minutes','بعد قليل') : nextInterval(fake, g) + T(' j',' ي');
-  const t = FC_TYPES[type];
+  FC.endA = a; FC.ref = `${s}:${a}`;
+  const t = FC_TYPES[type], isNew = !P.fc[id];
   st.innerHTML = `
-    <div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn ghost" data-act="go" data-href="#/hifz">${ic('back','flip')} ${T('Quitter','خروج')}</button><span class="small muted">${FC.done} / ${FC.total}</span></div>
-    <div class="progress" style="margin-bottom:16px"><i style="width:${FC.done / FC.total * 100}%"></i></div>
-    <div class="fc-card ${c ? '' : 'new'}" id="fc-card" data-act="fcFlip"><div class="fc-in">
-      <div class="fc-face fc-front"><div class="fc-type">${S.lang === 'ar' ? t.ar : t.fr}${c ? '' : ` · <b>${T('nouvelle','جديدة')}</b>`}</div><div class="fc-qt">${T(...t.q)}</div>${front}<div class="fc-tap tiny faint">${T('Touche la carte pour voir la réponse','المس البطاقة لرؤية الجواب')}</div></div>
-      <div class="fc-face fc-back"><div class="fc-type">${T('Réponse','الجواب')}</div>${back}<button class="btn sm" data-act="playRef" data-ref="${ref}" style="margin-top:14px">${ic('volume')} ${T('Écouter','استمع')}</button></div>
-    </div></div>
-    <div class="grade fc-grade" id="fc-grade">${[[0, T('À revoir','أعد')], [1, T('Difficile','صعب')], [2, T('Bien','جيد')], [3, T('Facile','سهل')]].map(([g, l]) => `<button class="g${g}" data-act="fcGrade" data-g="${g}">${l}<small>${lbl(g)}</small></button>`).join('')}</div>`;
-  const nx = FC.queue[1]; if (nx) { const k = nx.split('|')[1]; const s = nx.startsWith('page|') ? PAGE_START[+k - 1][0] : +k.split(':')[0]; api.surah(s).catch(() => {}); }
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn ghost" data-act="go" data-href="#/hifz">${ic('back','flip')} ${T('Quitter','خروج')}</button><span class="small muted">${FC.done} ${T('faites','تمت')} · ${FC.queue.length} ${T('restantes','متبقية')}</span></div>
+    <div id="mic-warn"></div>
+    <div class="progress" style="margin-bottom:16px"><i style="width:${FC.total ? FC.done / FC.total * 100 : 0}%"></i></div>
+    <div class="card hifz-stage fc-voice ${isNew ? 'new' : ''}">
+      <div class="fc-type">${S.lang === 'ar' ? t.ar : t.fr}${isNew ? ` · <b>${T('nouvelle','جديدة')}</b>` : ''}</div>
+      <div class="fc-qt">${T(...t.q)}</div>
+      <div class="fc-prompt">${prompt}</div>
+      <div class="rec-text ${hideStyleClass()}" id="fc-z" style="margin-top:12px"></div>
+      ${recLegendHtml()}
+      <p class="small muted" id="fc-help">${given ? T('Le début est affiché : appuie sur le micro et continue (tu peux reprendre depuis le début).','البداية ظاهرة: اضغط على الميكروفون وأكمل (يمكنك البدء من أول الآية).') : T('Appuie sur le micro et récite de mémoire.','اضغط على الميكروفون وسمّع من حفظك.')}</p>
+      <div class="dock"><div class="dock-rules" id="fc-rules"></div><div class="dock-heard" id="dock-heard"></div><div class="dock-row"><div class="acts" id="fc-actions">
+        <button class="btn" data-act="fcHint" title="${T('Indice (1ʳᵉ lettre)','تلميح (الحرف الأول)')}">${ic('bulb')}<span class="lbl"> ${T('Indice','تلميح')}</span></button>
+        <button class="btn" data-act="fcWord">${T('Mot suivant','الكلمة التالية')}</button>
+        <button class="btn primary" data-act="fcReveal">${ic('eye')} ${T('Révéler','اكشف')}</button>
+      </div>${micBtnHtml()}</div></div>
+      <div id="fc-res"></div><div id="fc-grade"></div>
+    </div>`;
+  micWarning(false);
+  ENG.revealIdx = new Set();
+  ENG.setWords(FC.words, { ctx:{ s, a }, first: a === 1, onRender: fcDraw, onComplete: res => { FC.res = res; fcResult(res); } });
+  if (given) {   /* les premiers mots sont donnés : ils comptent comme déjà dits */
+    for (let i = 0; i < given && i < ENG.info.length; i++) ENG.info[i] = { st:1, heard:[] };
+    ENG.ptr = given; while (ENG.ptr < ENG.words.length && !ENG.words[ENG.ptr].n) ENG.ptr++;
+    ENG.base = cloneInfo(ENG.info); ENG.basePtr = ENG.ptr; ENG.render();
+  }
+  requestAnimationFrame(() => fitToScreen($('#fc-z'), 40));
+  const nx = FC.queue[1]; if (nx) { const k = nx.split('|')[1]; const s2 = nx.startsWith('page|') ? PAGE_START[+k - 1][0] : +k.split(':')[0]; api.surah(s2).catch(() => {}); }
 }
-function fcFlip() { const c = $('#fc-card'); if (!c) return; FC.flipped = !FC.flipped; c.classList.toggle('flipped', FC.flipped); $('#fc-grade')?.classList.toggle('show', true); }
+function fcResult(res) {
+  FC.revealed = true; if (ENG.active) ENG.stop(); fcDraw();
+  const c = P.fc[FC.cur] || { ef:2.5, int:0, reps:0 }, sug = suggestGrade(res);
+  const lbl = g => g === 0 ? T('bientôt','قريبًا') : nextInterval(c, g) + T(' j',' ي');
+  $('#fc-actions').innerHTML = `<button class="btn" data-act="playRef" data-ref="${FC.ref}">${ic('volume')} ${T('Écouter le récitateur','استمع للقارئ')}</button>`;
+  $('#fc-help').textContent = res ? (res.err ? T('Des fautes ont été repérées. Note-toi :','وُجدت أخطاء. قيّم نفسك:') : T('Bravo ! Note-toi :','أحسنت! قيّم نفسك:')) : T('Comment ça s\'est passé ?','كيف كان الأداء؟');
+  $('#fc-res').innerHTML = res ? `<div style="margin-top:12px">${resultSummary(res)}</div>` : '';
+  $('#fc-grade').innerHTML = `<div class="grade fade">${[[0, T('Oublié','نسيت')], [1, T('Difficile','صعب')], [2, T('Bien','جيد')], [3, T('Facile','سهل')]].map(([g, l]) => `<button class="g${g} ${sug === g ? 'sugg' : ''}" data-act="fcGrade" data-g="${g}">${l}<small>${lbl(g)}${sug === g ? ' · ' + T('suggéré','مقترح') : ''}</small></button>`).join('')}</div>`;
+}
 function fcGrade(g) {
   if (!FC.cur) return; P.fc = P.fc || {};
   const id = FC.cur; const c = P.fc[id] || (P.fc[id] = { ef:2.5, int:0, reps:0, lapses:0, added:today() });
@@ -4017,21 +4041,15 @@ function fcGrade(g) {
   saveP(); logActivity();
   FC.stats[g]++; FC.queue.shift();
   if (g === 0) FC.queue.splice(Math.min(FC.queue.length, 4), 0, id); else FC.done++;
-  if (g === 0) FC.total = Math.max(FC.total, FC.done + FC.queue.length);
   fcShow();
 }
 function fcEnd(st) {
   const [a, b, c, d] = FC.stats;
   st.innerHTML = `<div class="card empty"><div class="big">🌟</div><div class="h2">${T('Session terminée !','انتهت الجلسة!')}</div>
-    <div class="row" style="justify-content:center;gap:18px;margin:16px 0"><div class="fc-num"><b style="color:var(--danger)">${a}</b><span class="tiny muted">${T('à revoir','أعد')}</span></div><div class="fc-num"><b style="color:var(--gold)">${b}</b><span class="tiny muted">${T('difficiles','صعبة')}</span></div><div class="fc-num"><b style="color:var(--accent)">${c}</b><span class="tiny muted">${T('bien','جيدة')}</span></div><div class="fc-num"><b style="color:#6aa8ff">${d}</b><span class="tiny muted">${T('faciles','سهلة')}</span></div></div>
+    <div class="row" style="justify-content:center;gap:18px;margin:16px 0"><div class="fc-num"><b style="color:var(--danger)">${a}</b><span class="tiny muted">${T('oubliées','منسية')}</span></div><div class="fc-num"><b style="color:var(--gold)">${b}</b><span class="tiny muted">${T('difficiles','صعبة')}</span></div><div class="fc-num"><b style="color:var(--accent)">${c}</b><span class="tiny muted">${T('bien','جيدة')}</span></div><div class="fc-num"><b style="color:#6aa8ff">${d}</b><span class="tiny muted">${T('faciles','سهلة')}</span></div></div>
     <p class="muted" style="margin-bottom:16px">${T('Les cartes reviendront au bon moment. Qu\'Allah t\'en facilite la mémorisation.','ستعود البطاقات في وقتها. يسّر الله لك الحفظ.')}</p>
     <div class="row wrap" style="justify-content:center"><button class="btn primary" data-act="go" data-href="#/hifz">${T('Retour','رجوع')}</button></div></div>`;
 }
-document.addEventListener('keydown', e => {
-  if (!$('#fc-card') || e.target.matches('input,textarea,select')) return;
-  if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); fcFlip(); }
-  else if (['1', '2', '3', '4'].includes(e.key) && FC.flipped) { e.preventDefault(); e.stopImmediatePropagation(); fcGrade(+e.key - 1); }
-}, true);
 document.addEventListener('change', e => { if (e.target.id === 'fc-new') { S.fcNew = +e.target.value; saveS(); route(); } });
 
 Object.assign(ACT, {
@@ -4039,7 +4057,9 @@ Object.assign(ACT, {
   goalDel: () => { if (!confirm(T('Supprimer ton objectif ? Tes versets appris restent dans tes révisions.','حذف الهدف؟ تبقى آياتك المحفوظة في المراجعة.'))) return; delete P.goal; saveP(); $('.mu-sheet-bg')?.remove(); route(); },
   goalKnown: () => { const t = goalToday(); if (!t || t.finished) return; let n = 0; t.refs.forEach(([s, a]) => { n += addCards(s, a, a); }); toast(T(`${n} verset(s) ajouté(s) à tes révisions`,`أضيفت ${n} آية إلى المراجعة`)); route(); },
   goalBonus: () => { const g = P.goal, d = g?.days?.[today()]; if (!g || !d || goalFinished(g)) return; const [u0, u1] = goalSpan(g, g.ptr); g.days[today()] = { u0, u1, done:false, extra:(d.extra || 0) + 1 }; saveP(); location.hash = '#/hifz/goal'; },
-  fcFlip: () => fcFlip(),
+  fcHint: () => { FC.hintMode = true; ENG.hints++; fcDraw(); },
+  fcWord: () => { const i = ENG.hint(); if (i != null) { ENG.revealIdx.add(i); fcDraw(); } },
+  fcReveal: () => { if (ENG.active) ENG.stop(); fcResult(FC.res); },
   fcGrade: t => fcGrade(+t.dataset.g),
   fcType: t => { const k = t.dataset.k; let ts = [...fcTypes()]; ts = ts.includes(k) ? ts.filter(x => x !== k) : [...ts, k]; if (!ts.length) return toast(T('Garde au moins un type de carte','أبقِ نوعًا واحدًا على الأقل')); S.fcTypes = ts; saveS(); route(); },
 });

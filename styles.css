@@ -800,3 +800,9 @@ details.honest p{margin-top:10px}
 @media (max-width:900px){ .lesson-list{align-items:center} .lesson-btn{height:auto;min-height:0} }
 @media (max-width:900px){ .lesson-list>.card{order:-1;flex:none;width:120px;padding:10px 12px!important;margin:0!important} }
 @media (max-width:900px){ .lesson-list>.card{display:none} }
+/* cartes de récitation (au micro) */
+.fc-voice{text-align:center}
+.fc-voice.new{border-color:color-mix(in srgb,var(--gold) 45%,var(--border))}
+.fc-voice .fc-type{margin-bottom:4px}
+.fc-prompt{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:8px}
+.fc-prompt .fc-q{font-size:calc(var(--quran-size)*.85);color:var(--muted);max-height:30vh}
