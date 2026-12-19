@@ -4,6 +4,7 @@ const TITLES = () => ({
   home:[T('Accueil','الرئيسية'), T('Ta progression du jour','تقدّمك اليوم')],
   mushaf:[T('Mushaf','المصحف'), T('Le Coran page par page','القرآن صفحةً صفحة')],
   read:[T('Lecture','القراءة'), T('Coran avec tajweed coloré','المصحف بأحكام التجويد الملونة')],
+  ijaz:[T('I\'jâz & récits','الإعجاز والقصص'), T('Les miracles du Coran et ses récits, par les grands commentateurs','مظاهر الإعجاز وقصص القرآن من كتب التفسير')],
   study:[T('Tafsir','التفسير'), T('Étudier le sens, verset par verset et mot par mot','فهم المعاني آيةً آية وكلمةً كلمة')],
   tajweed:[T('Tajweed','التجويد'), T('Cours, quiz et règles','دروس واختبارات وأحكام')],
   hifz:[T('Mémorisation','الحفظ'), T('Répétition espacée et récitation au micro','المراجعة المتباعدة والتسميع بالصوت')],
@@ -85,7 +86,7 @@ async function viewHome(el) {
           ${tool('mic', T('Réciter','التسميع'), '#/recite', '#ff7aa8')}
           ${tool('award', T('Tajweed IA','التجويد الذكي'), '#/tajia', '#c77dff')}
           ${tool('target', T('Quiz','اختبار'), '#/tajweed/quiz', '#ff9b4a')}
-          ${tool('search', T('Recherche','بحث'), '#/search', 'var(--gold)')}
+          ${tool('spark', T('I\'jâz & récits','الإعجاز والقصص'), '#/ijaz', 'var(--gold)')}
         </div>
       </div>
     </div>
@@ -157,7 +158,7 @@ function renderReader(el = VIEW()) {
       <select class="select" id="juz-sel"><option value="">${T('Aller au juz…','انتقل إلى جزء…')}</option>${juzSel}</select>
       ${R.study ? `<select class="select" id="tafsir-sel" style="max-width:300px"><optgroup label="${T('Commentaire du verset','تفسير الآية')}">${optGroup('verse')}</optgroup><optgroup label="${T('Mot par mot','كلمة كلمة')}">${optGroup('word')}</optgroup></select>` : ''}
       <div style="flex:1"></div>
-      ${R.study ? '' : `<button class="btn" data-act="muRead" title="${T('Afficher en pages de Mushaf','عرض صفحات المصحف')}">${ic('book')} ${T('Mushaf','المصحف')}</button>`}
+      ${R.study ? `<button class="btn" data-act="go" data-href="#/ijaz" title="${T('Manifestations de l\'i\'jâz et récits du Coran','مظاهر الإعجاز وقصص القرآن')}">${ic('spark')}<span class="lbl"> ${T('I\'jâz & récits','الإعجاز والقصص')}</span></button>` : `<button class="btn" data-act="muRead" title="${T('Afficher en pages de Mushaf','عرض صفحات المصحف')}">${ic('book')} ${T('Mushaf','المصحف')}</button>`}
       <button class="btn icon" title="${T('Réduire le texte','تصغير الخط')}" data-act="size" data-d="-2">A−</button>
       <button class="btn icon" title="${T('Agrandir le texte','تكبير الخط')}" data-act="size" data-d="2">A+</button>
       <button class="btn primary" data-act="playFrom" data-a="1" title="${T('Écouter la sourate','استمع إلى السورة')}">${ic('play')}<span class="lbl"> ${T('Écouter la sourate','استمع إلى السورة')}</span></button>
@@ -792,7 +793,7 @@ function route() {
   $$('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === (key === 'mushaf' ? 'read' : key)));
   const due = Object.values(P.srs).filter(c => c.due <= today()).length;
   $$('.due-badge').forEach(b => { b.textContent = due; b.style.display = due ? '' : 'none'; });
-  ({ home:viewHome, read:(el,a)=>viewRead(el,a,false), study:(el,a)=>viewRead(el,a,true), tajweed:viewTajweed, hifz:viewHifz, recite:viewRecite, search:viewSearch, tajia:viewTajIA, mushaf:viewMushaf })[key](v, args);
+  ({ home:viewHome, read:(el,a)=>viewRead(el,a,false), study:(el,a)=>viewRead(el,a,true), tajweed:viewTajweed, hifz:viewHifz, recite:viewRecite, search:viewSearch, tajia:viewTajIA, mushaf:viewMushaf, ijaz:viewIjaz })[key](v, args);
 }
 const ACT = {
   go: t => { location.hash = t.dataset.href; },
