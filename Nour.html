@@ -4287,7 +4287,6 @@ async function hifzLibre(el, p) {
           <button class="btn icon" data-act="lbPage" data-d="-1" title="${T('Page précédente','الصفحة السابقة')}">${ic('arrow')}</button>
           <button class="btn icon" data-act="lbPage" data-d="1" title="${T('Page suivante','الصفحة التالية')}">${ic('back')}</button>
           <button class="btn icon" data-act="lbHint" title="${T('Mot suivant','الكلمة التالية')}">${ic('bulb')}</button>
-          <button class="btn icon" data-act="lbRelocate" title="${T('Repartir d\'un autre endroit','ابدأ من موضع آخر')}">${ic('target')}</button>
           <button class="btn icon" data-act="lbReset" title="${T('Effacer la page','امسح الصفحة')}">${ic('repeat')}</button>
         </div>
         <button class="mic ${ENG.active ? 'on' : ''}" id="eng-mic" data-act="lbMic" ${SR ? '' : 'disabled'} title="${T('Réciter au micro','التلاوة بالميكروفون')}">${ic('mic')}</button>
@@ -4312,7 +4311,7 @@ async function lbLoad(p, keepListening) {
   $('#lb-w-s').textContent = surahName(f.s);
   $('#lb-w-p').textContent = ` · ${T('p.','ص')} ${p} · ${T('Juz','جزء')} ${f.a.juz}`;
   ENG.revealIdx = new Set();
-  ENG.setWords(words, { ctx:{ s:f.s, a:f.a.n, libre:true }, locate: !keepListening, onLocate: () => { beep('fix'); lbStatus(); }, onRender: lbDraw, onComplete: lbDone });
+  ENG.setWords(words, { ctx:{ s:f.s, a:f.a.n, libre:true }, onRender: lbDraw, onComplete: lbDone });
   ENG.onState = () => { const b = $('#eng-mic'); b && b.classList.toggle('on', ENG.active); lbTimer(); lbStatus(); };
   lbBuild(); lbStatus();
   [p + 1].filter(x => x <= 604).forEach(x => pageData(x).catch(() => {}));
@@ -4365,7 +4364,7 @@ function lbStatus() {
   const fixed = ENG.info.filter(x => x.st === 3).length, err = ENG.info.filter(x => x.st === 2).length;
   const done = ENG.info.filter((x, i) => x.st && ENG.words[i].n).length;
   let msg;
-  if (!ENG.active) msg = `${ic('mic')} ${T('Appuie sur le micro et commence où tu veux sur la page','اضغط على الميكروفون وابدأ من أي موضع في الصفحة')} <span class="faint">· ${T('ou touche un mot pour partir de là','أو المس كلمة لتبدأ منها')}</span>`;
+  if (!ENG.active) msg = `${ic('mic')} ${T('Appuie sur le micro et commence au début de la page','اضغط على الميكروفون وابدأ من أول الصفحة')}`;
   else if (ENG.needLocate) msg = `<span class="dot-live"></span> ${T('Je cherche où tu en es…','أبحث عن موضعك…')}`;
   else { const w = ENG.words[Math.min(ENG.ptr, ENG.words.length - 1)]; msg = `<span class="dot-live"></span> ${esc(surahName(w.s))} · ${T('verset','آية')} ${w.ay}`; }
   el.innerHTML = `<span class="lb-msg">${msg}</span>${done ? `<span class="lb-score"><b style="color:var(--accent)">${done - err - fixed}</b> ✓ ${err ? `<b style="color:var(--danger)">${err}</b> ✗` : ''} ${fixed ? `<b style="color:var(--gold)">${fixed}</b> ↺` : ''}</span>` : ''}`;
