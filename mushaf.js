@@ -86,6 +86,7 @@ async function viewMushaf(el, args = []) {
       <div class="seg"><button class="on">${ic('book')}<span class="lbl"> ${T('Mushaf','المصحف')}</span></button><button data-act="muView" title="${T('Verset par verset','آية آية')}">${ic('list')}<span class="lbl"> ${T('Versets','آيات')}</span></button></div>
       <button class="mu-where" data-act="muJump" id="mu-where"><b id="mu-w-s">…</b><span id="mu-w-p" class="muted"></span>${ic('chev')}</button>
       <div style="flex:1"></div>
+      <button class="btn icon" data-act="muLibre" title="${T('Réciter cette page de mémoire','سمّع هذه الصفحة من حفظك')}">${ic('mic')}</button>
       <button class="btn icon" data-act="muPlayPage" title="${T('Écouter cette page','استمع إلى هذه الصفحة')}">${ic('play')}</button>
       <button class="btn icon mu-aa" data-act="muStyle" title="${T('Style de la page','مظهر الصفحة')}">Aa</button>
     </div>
@@ -314,6 +315,7 @@ function muAyahMenu(ref, x, y) {
 Object.assign(ACT, {
   muView: () => { S.readView = 'ayah'; saveS(); const a = $(`#mu-stage .mp[data-p="${MU.p}"] .mp-a`) || $('#mu-stage .mp-a'); location.hash = a ? `#/read/${a.dataset.s}/${a.dataset.a}` : '#/read'; },
   muRead: () => { S.readView = 'mushaf'; saveS(); const top = $$('.ayah', VIEW()).find(x => x.getBoundingClientRect().top > 60); const a = top ? +top.dataset.a : 1; location.hash = `#/mushaf/${pageOf(R.s, a)}/${R.s}:${a}`; },
+  muLibre: () => { location.hash = `#/hifz/libre/${MU.p}`; },
   muNext: () => muStep(1), muPrev: () => muStep(-1),
   muJump: () => muJumpSheet(), muStyle: () => muStyleSheet(), muClose: () => $('.mu-sheet-bg')?.remove(),
   muGoRef: t => { $('.mu-sheet-bg')?.remove(); const [s, a] = t.dataset.ref.split(':').map(Number); MU.focus = t.dataset.ref; muGo(pageOf(s, a)); },

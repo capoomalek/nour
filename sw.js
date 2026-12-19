@@ -1,7 +1,7 @@
 /* Nour — service worker : application installable et utilisable hors ligne */
-const VERSION = 'nour-63b9fdeb';
+const VERSION = 'nour-6e9dc22b';
 const DATA = 'nour-data-v1';
-const SHELL = ['./', 'index.html', 'Nour.html', 'styles.css', 'data.js', 'core.js', 'engine.js', 'practice.js', 'tajweed-ai.js', 'views.js', 'mushaf.js', 'hifz-plus.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'Nour.html', 'styles.css', 'data.js', 'core.js', 'engine.js', 'practice.js', 'tajweed-ai.js', 'views.js', 'mushaf.js', 'hifz-plus.js', 'libre.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const DATA_HOSTS = ['api.alquran.cloud', 'api.quran.com', 'cdn.jsdelivr.net', 'raw.githubusercontent.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'mp3quran.net'];
 
 self.addEventListener('install', e => {

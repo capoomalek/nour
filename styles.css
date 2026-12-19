@@ -857,3 +857,41 @@ details.honest p{margin-top:10px}
 .fc-errnote .ar-inline{font-family:var(--font-quran);font-size:17px}
 .rec-text .rw.given{color:var(--muted)!important;background:none!important;border-bottom:1px dashed var(--border2)}
 .pl-chip{direction:ltr}
+
+/* ============ v17 : révision libre sur le Mushaf ============ */
+.lb-card{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;text-align:start;border:1px solid color-mix(in srgb,#6aa8ff 30%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,#6aa8ff 10%,var(--card)),var(--card));cursor:pointer}
+.lb-card:hover{border-color:color-mix(in srgb,#6aa8ff 50%,var(--border))}
+.lb-card-ic{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;color:#6aa8ff;background:color-mix(in srgb,#6aa8ff 15%,transparent)}
+.lb-card-ic svg{width:22px;height:22px}
+.lb .mu-stage{touch-action:auto}
+.lb-dock{flex:none;padding:8px 14px 10px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--surface) 94%,transparent)}
+.lb-status{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);min-height:20px}
+.lb-status svg{width:14px;height:14px;vertical-align:-2px}
+.lb-msg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-score{flex:none;font-size:13px}
+.lb-dock .dock-heard{min-height:18px;margin:4px 0 6px;font-size:12.5px}
+.lb-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lb-acts{display:flex;gap:6px;flex-wrap:wrap}
+.lb-row .mic{width:66px;height:66px;margin:0;flex:none}
+.lb-row .mic svg{width:28px;height:28px}
+.lb-timer{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;background:var(--card2);font-size:13px;font-variant-numeric:tabular-nums}
+.lb-timer i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.lb-timer.on i{background:var(--danger);animation:pulse 1.6s infinite}
+.lb-hide svg{width:17px;height:17px}
+/* mots de la page */
+.lb .rw{border-radius:4px;transition:color .25s,background .25s;cursor:pointer}
+.lb .rw.ok{color:var(--mp-ink)}
+.lb .rw.err{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent);text-decoration:underline wavy color-mix(in srgb,var(--danger) 70%,transparent);text-underline-offset:6px}
+.lb .rw.fixed{color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.lb[data-hide="hide"] .rw.hid{color:transparent}
+.lb[data-hide="faint"] .rw.hid{color:color-mix(in srgb,var(--mp-ink) 16%,transparent)}
+.lb[data-hide="show"] .rw.hid{color:color-mix(in srgb,var(--mp-ink) 62%,transparent)}
+.lb .rw.hid.rev{color:color-mix(in srgb,var(--mp-ink) 55%,transparent)!important}
+.lb .rw.next{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--accent) 70%,transparent)}
+.lb[data-hide="hide"] .mp-text{background-image:repeating-linear-gradient(transparent 0,transparent calc(1em * var(--mp-lh) - 1px),color-mix(in srgb,var(--mp-frame) 22%,transparent) calc(1em * var(--mp-lh) - 1px),color-mix(in srgb,var(--mp-frame) 22%,transparent) calc(1em * var(--mp-lh)))}
+@media (max-width:820px){
+  .view.mu-mode:has(.lb){padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  .lb .mu-bar .lb-hide .lbl{display:none}
+  .lb-dock{padding:6px 10px 8px}
+  .lb-acts .btn{padding:9px}
+}

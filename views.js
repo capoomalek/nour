@@ -378,6 +378,7 @@ function gradeCard(k, g) {
 const engWordsFrom = (raw, s, a) => segsToWords(stripBasmala(parseTajweed(raw), s, a)).map(w => ({ t:w.map(p => p.t).join(''), segs:w }));
 async function viewHifz(el, args) {
   const mode = args[0];
+  if (mode === 'libre') return hifzLibre(el, args[1]);
   if (mode === 'review') return hifzReview(el);
   if (mode === 'flow') return hifzFlow(el);
   if (mode === 'goal') return hifzGoal(el);
@@ -389,6 +390,11 @@ async function viewHifz(el, args) {
   const lr = P.lastRead?.s || 1;
   el.innerHTML = `<div class="view-inner fade">
     ${hifzGoalHtml()}
+    <button class="card lb-card" data-act="go" data-href="#/hifz/libre/${P.libreLast || P.lastPage || 1}">
+      <span class="lb-card-ic">${ic('book')}</span>
+      <span style="flex:1;min-width:0;text-align:start"><b class="h3" style="display:block">${T('Révision libre sur le Mushaf','مراجعة حرّة على المصحف')}</b>
+      <span class="small muted">${T('Une page vide : commence à réciter où tu veux, les mots s\'écrivent au fil de ta voix et les fautes sont signalées. Tu peux afficher ou masquer les versets à tout moment.','صفحة فارغة: ابدأ التلاوة من أي موضع فتظهر الكلمات مع صوتك وتُنبَّه على الأخطاء. يمكنك إظهار الآيات أو إخفاؤها في أي وقت.')}</span></span>
+      <span class="btn primary">${ic('mic')}<span class="lbl"> ${T('Commencer','ابدأ')}</span></span></button>
     <div class="grid g4" style="margin-top:18px">
       <div class="card stat"><div class="v">${cards.length}</div><div class="l">${T('versets dans ton programme','آية في برنامجك')}</div></div>
       <div class="card stat"><div class="v" style="color:#6aa8ff">${due}</div><div class="l">${T('à réviser aujourd\'hui','للمراجعة اليوم')}</div></div>
@@ -780,7 +786,7 @@ function translateShell() {
 function route() {
   closePop(); if (ENG.active) ENG.stop();
   const [, name = 'home', ...args] = (location.hash || '#/home').split('/');
-  const v = VIEW(); v.classList.remove('mu-mode'); $('.mu-sheet-bg')?.remove(); v.scrollTop = 0; window.scrollTo(0, 0);
+  const v = VIEW(); v.classList.remove('mu-mode'); clearInterval(LB.timer); if (ENG.onState && !location.hash.startsWith('#/hifz/libre')) ENG.onState = null; $('.mu-sheet-bg')?.remove(); v.scrollTop = 0; window.scrollTo(0, 0);
   const TT = TITLES(); const key = TT[name] ? name : 'home';
   $('#page-title').textContent = TT[key][0]; $('#page-sub').textContent = TT[key][1];
   $$('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === (key === 'mushaf' ? 'read' : key)));

@@ -66,13 +66,14 @@ const ENG = {
   completing:false, revealIdx:new Set(), errSeen:0, fixSeen:0, hints:0, ctx:null, onRender:null, onComplete:null, onState:null,
   setWords(words, opts = {}) {
     this.ctx = opts.ctx || null;
-    this.words = words.map((w, i) => { const n = norm(w.t).replace(/\s/g, ''); const muq = (opts.first ? i === 0 : (w.ay === 1 && w.wi === 0)) && /\u0653/.test(w.t); return { t:w.t, segs:w.segs || [{ t:w.t, r:null }], n, ay:w.ay, wi:w.wi, alt: muq ? [...n].map(c => LETTER_NAMES[c] || c).join('') : null }; });
+    this.words = words.map((w, i) => { const n = norm(w.t).replace(/\s/g, ''); const muq = (opts.first ? i === 0 : (w.ay === 1 && w.wi === 0)) && /\u0653/.test(w.t); return { t:w.t, segs:w.segs || [{ t:w.t, r:null }], n, ay:w.ay, wi:w.wi, s:w.s, alt: muq ? [...n].map(c => LETTER_NAMES[c] || c).join('') : null }; });
     this.info = this.words.map(w => ({ st: w.n ? 0 : 1, heard:[] }));
     this.ptr = 0; while (this.ptr < this.words.length && !this.words[this.ptr].n) this.ptr++;
     this.base = cloneInfo(this.info); this.basePtr = this.ptr;
     if (!this.active) { this.finals = []; this.interim = ''; this.offset = 0; }
     else if (!opts.keepOffset) this.offset = this.tokens().length;
     this.completing = false; this.errSeen = 0; this.fixSeen = 0; this.hints = 0;
+    this.needLocate = !!opts.locate; this.onLocate = opts.onLocate || null; this.startIdx = this.needLocate ? -1 : this.ptr;
     this.onRender = opts.onRender || null; this.onComplete = opts.onComplete || null;
     if (this.active) { recStart(); this.align(); }
     this.render();
@@ -100,8 +101,32 @@ const ENG = {
      - un mot oublié est noté quand on enchaîne sur la suite
      - « reprise » : si tu reviens quelques mots en arrière, rien n'est compté comme faute, et si tu redis
        correctement un mot faux, il passe en « corrigé » (la faute reste visible et enregistrée) */
+  /* récitation libre : trouve sur la page l'endroit où l'on a commencé (3 premiers mots entendus) */
+  locateIdx(toks) {
+    const T3 = toks.slice(0, 3).map(x => x.t), idx = [];
+    this.words.forEach((w, i) => { if (w.n) idx.push(i); });
+    let best = -1, bs = 0, sec = 0;
+    for (let k = 0; k + T3.length <= idx.length; k++) {
+      let sc = 0;
+      for (let j = 0; j < T3.length; j++) { const w = this.words[idx[k + j]]; sc += Math.max(wordSim(T3[j], w.n), w.alt ? wordSim(T3[j], w.alt) : 0, j + 1 < T3.length ? wordSim(T3[j], w.n + (this.words[idx[k + j + 1]]?.n || '')) * .95 : 0); }
+      sc /= T3.length;
+      if (sc > bs) { sec = bs; bs = sc; best = idx[k]; } else if (sc > sec) sec = sc;
+    }
+    return (bs >= .72 && bs - sec > .03) || bs >= .88 ? best : -1;
+  },
+  startAt(i) { this.needLocate = false; this.base = cloneInfo(this.info); this.basePtr = i; this.startIdx = i; this.offset = this.tokens().length; this.ptr = i; this.render(); },
+  relocate() { this.base = cloneInfo(this.info); this.needLocate = true; this.offset = this.tokens().length; this.render(); },
   align() {
     if (this.completing || !this.words.length) return;
+    if (this.needLocate) {
+      const toks = this.tokens().slice(this.offset);
+      this.lastHeard = toks.slice(-10).map(x => x.t).join(' ');
+      if (toks.length < 3) { this.render(); return; }
+      const i = this.locateIdx(toks);
+      if (i < 0) { if (toks.filter(x => x.final).length >= 7) this.offset = this.tokens().length - 2; this.render(); return; }
+      this.needLocate = false; this.basePtr = i; this.startIdx = i; this.base = cloneInfo(this.base.length ? this.base : this.info);
+      this.onLocate && this.onLocate(i);
+    }
     const toks = this.tokens().slice(this.offset);
     const info = cloneInfo(this.base); let p = this.basePtr, used = 0, replay = -1; const L = this.words.length;
     const adv = () => { while (p < L && !this.words[p].n) p++; };
@@ -167,7 +192,7 @@ const ENG = {
       else if (e.error === 'network') { this.stop(); micWarning(true); }
       else if (e.error !== 'no-speech' && e.error !== 'aborted') { this.lastError = e.error; this.render(); if (e.error === 'audio-capture' || e.error === 'language-not-supported') this.stop(); }
     };
-    rec.onend = () => { if (this.active) { this.sessions = (this.sessions || 0) + 1; this.base = cloneInfo(this.info); this.basePtr = this.ptr; this.finals = []; this.interim = ''; this.offset = 0; try { rec.start(); } catch {} } };
+    rec.onend = () => { if (this.active) { this.sessions = (this.sessions || 0) + 1; this.base = cloneInfo(this.info); if (!this.needLocate) this.basePtr = this.ptr; this.finals = []; this.interim = ''; this.offset = 0; try { rec.start(); } catch {} } };
     this.rec = rec; this.active = true; this.finals = []; this.interim = ''; this.offset = 0; this.base = cloneInfo(this.info); this.basePtr = this.ptr;
     try { rec.start(); } catch { this.active = false; toast(T('Impossible de démarrer le micro','تعذّر تشغيل الميكروفون')); return false; }
     audio.pause(); recStart(); logActivity(); wakeLock(true);
@@ -261,9 +286,9 @@ let _wl = null;
 async function wakeLock(on) { try { if (on && 'wakeLock' in navigator && !_wl) { _wl = await navigator.wakeLock.request('screen'); _wl.addEventListener('release', () => _wl = null); } else if (!on && _wl) { await _wl.release(); _wl = null; } } catch {} }
 
 /* ---------- mots difficiles (historique des fautes par mot) ---------- */
-function wordKey(src, i) { const w = src.words[i], c = src.ctx || {}; if (!c.s) return null; return `${c.s}:${w.ay || c.a}:${(w.wi ?? (i + (c.offset || 0))) + 1}`; }
+function wordKey(src, i) { const w = src.words[i], c = src.ctx || {}; if (!c.s && !w.s) return null; return `${w.s || c.s}:${w.ay || c.a}:${(w.wi ?? (i + (c.offset || 0))) + 1}`; }
 function recordWeakWords(res) {
-  if (!res.ctx || !res.ctx.s) return;
+  if (!res.ctx || (!res.ctx.s && !res.words.some(w => w.s))) return;
   P.weak = P.weak || {};
   res.words.forEach((w, i) => {
     if (!w.n) return; const k = wordKey(res, i); if (!k) return; const st = res.info[i].st;

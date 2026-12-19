@@ -51,3 +51,6 @@ GitHub Pages sur un dépôt **privé** demande un compte GitHub Pro ; sinon, ren
 ## Hifz : objectif quotidien et flashcards
 - **Objectif quotidien** : page de départ, sens (vers la fin ou vers le début, ex. Juz ʿAmma), rythme (½ à 20 pages par jour). Chaque jour, la portion est préparée, apprise par morceaux de 8 versets maximum, puis mise en révision. Série de jours, historique sur 14 jours, date de fin estimée, bonus « apprendre la suite ». Les pages déjà connues peuvent être ajoutées aux révisions, réparties sur deux semaines.
 - **Cartes de récitation** (répétition espacée propre) : la carte donne un début (premiers mots du verset, verset précédent, ou numéro de page) et on complète à voix haute ; le micro vérifie mot à mot et propose une note. Types et nouvelles cartes par jour réglables.
+
+## Révision libre sur le Mushaf
+Hifz → « Révision libre sur le Mushaf » (ou le micro dans la barre du Mushaf). Page vide avec seulement les numéros de versets : on commence à réciter n'importe où, la page retrouve l'endroit à partir des 3 premiers mots (ou on touche un mot pour partir de là), écrit les mots au fil de la voix, signale les fautes (enregistrées dans « Mes erreurs ») et passe à la page suivante sans couper le micro. Affichage masqué / estompé / visible, numéro de verset pour afficher un verset, mot suivant, repartir ailleurs, chronomètre.
